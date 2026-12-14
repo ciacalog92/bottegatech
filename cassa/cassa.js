@@ -2,6 +2,7 @@
    - vendita al banco: prodotti rapidi o voce libera, quantità, sconto, contanti / carta / misto, resto
    - ricevuta di cortesia stampabile (non fiscale)
    - incasso di acconto o saldo di una riparazione (cassa/?rip=<id>&tipo=saldo|acconto)
+   - incasso di un ordine di ricondizionati (cassa/?ordine=<id>)
    - vendite di oggi, annullo, chiusura di fine giornata con conta dei contanti
    Gli importi si calcolano in centesimi per evitare errori di arrotondamento. */
 (function () {
@@ -9,7 +10,7 @@
   var REST = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/';
   var NOME = 'BottegaTech';
 
-  var ui = { righe: [], sconto: 0, pag: 'contanti', tab: 'vendita', prodotti: [], oggi: [], rip: null, invio: false };
+  var ui = { righe: [], sconto: 0, pag: 'contanti', tab: 'vendita', prodotti: [], oggi: [], rip: null, ord: null, invio: false };
 
   /* ---------- utilità ---------- */
   function $(id) { return document.getElementById(id); }
@@ -96,9 +97,9 @@
     $('incassa').textContent = t > 0 ? 'Incassa ' + eur(t) : 'Incassa';
   }
   // la vendita in corso resta se si ricarica la pagina per sbaglio
-  function bozza() { save('bt_cassa_bozza_v1', { righe: ui.righe, sconto: ui.sconto, rip: ui.rip }); }
+  function bozza() { save('bt_cassa_bozza_v1', { righe: ui.righe, sconto: ui.sconto, rip: ui.rip, ord: ui.ord }); }
   function svuota() {
-    ui.righe = []; ui.sconto = 0; ui.rip = null;
+    ui.righe = []; ui.sconto = 0; ui.rip = null; ui.ord = null;
     $('sconto').value = ''; $('ricevuto').value = ''; $('carta').value = ''; $('cliente').value = '';
     $('rip-box').hidden = true; setPag('contanti'); disegna(); bozza();
   }
@@ -121,17 +122,20 @@
       pagamento: ui.pag, contanti: p.contanti / 100, carta: p.carta / 100,
       ricevuto: p.ricevuto / 100, resto: Math.max(0, p.resto) / 100,
       cliente: $('cliente').value.trim() || null,
-      riparazione_id: ui.rip ? ui.rip.id : null, riparazione_tipo: ui.rip ? ui.rip.tipo : null
+      riparazione_id: ui.rip ? ui.rip.id : null, riparazione_tipo: ui.rip ? ui.rip.tipo : null,
+      ordine_id: ui.ord ? ui.ord.id : null
     };
+    var ord = ui.ord;
     var rip = ui.rip, consegna = rip && $('rip-consegna') && $('rip-consegna').checked;
     api('vendite', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(v) }).then(function (rows) {
       var fatta = rows && rows[0] || v;
       var dopo = Promise.resolve();
       if (rip && consegna) dopo = aggiornaRiparazione(rip, 'consegnata', 'Saldo incassato in cassa (' + num(fatta.numero) + ')');
-      return dopo.catch(function () { toast('Vendita salvata, ma lo stato della riparazione non è cambiato'); }).then(function () {
+      if (ord) dopo = segnaOrdinePagato(ord, fatta);
+      return dopo.catch(function () { toast(ord ? 'Vendita salvata, ma l’ordine non risulta pagato: riprova dallo storico' : 'Vendita salvata, ma lo stato della riparazione non è cambiato'); }).then(function () {
         ui.invio = false; save('bt_cassa_bozza_v1', null);
-        fatto(fatta, rip && consegna);
-        ui.righe = []; ui.sconto = 0; ui.rip = null;
+        fatto(fatta, rip && consegna, ord);
+        ui.righe = []; ui.sconto = 0; ui.rip = null; ui.ord = null;
         $('sconto').value = ''; $('ricevuto').value = ''; $('carta').value = ''; $('cliente').value = ''; $('rip-box').hidden = true;
         setPag('contanti'); disegna();
         if (location.search) history.replaceState(null, '', location.pathname);
@@ -141,13 +145,16 @@
       toast(e && e.status === 401 ? 'Sessione scaduta: accedi di nuovo' : 'Vendita non salvata: controlla la connessione e riprova');
     });
   }
-  function fatto(v, consegnata) {
+  function fatto(v, consegnata, ord) {
     var p = v.pagamento === 'carta' ? 'Pagato con carta' : v.pagamento === 'misto' ? 'Carta ' + eur(cent(v.carta)) + ' + contanti ' + eur(cent(v.contanti)) : 'Contanti';
     $('t-vendita').hidden = true; $('t-fatto').hidden = false;
     $('t-fatto').innerHTML = '<div class="paper"><span class="stamp">Pagata</span><p class="ok" style="margin-top:14px">' + eur(cent(v.totale)) + '</p>'
       + '<p class="muted">' + esc(num(v.numero)) + ' · ' + esc(p) + '</p>'
       + (cent(v.resto) > 0 ? '<div class="resto" style="margin-top:14px"><span>Resto da dare</span><b>' + eur(cent(v.resto)) + '</b></div>' : '')
       + (consegnata ? '<p class="muted">La riparazione è segnata come consegnata.</p>' : '')
+      + (ord ? '<p class="muted">Ordine ' + esc(num(ord.numero)) + ' segnato come pagato.</p>'
+        + (ord.email ? '<p style="margin-top:12px"><a class="btn" href="' + esc(mailConferma(ord, v)) + '">Invia al cliente la conferma d’ordine</a></p>'
+                     : '<p class="muted">Il cliente non ha lasciato un’email: la conferma si può mandare dallo storico ordini dopo averla aggiunta.</p>') : '')
       + '<div class="acts"><button type="button" class="btn dark" data-act="nuova">Nuova vendita</button><button type="button" class="btn" data-act="stampa">Stampa ricevuta</button></div></div>'
       + '<div>' + '<div class="receipt">' + ricevutaHtml(v, true) + '</div></div>';
     ui.ultima = v;
@@ -165,7 +172,7 @@
         var importo = tipo === 'acconto' ? acc : Math.max(0, prev - Math.max(gia, acc));
         var chi = ((x.cliente_nome || '') + ' ' + (x.cliente_cognome || '')).trim();
         ui.righe = ui.righe.filter(function (r) { return !r.rip; });
-        ui.rip = { id: x.id, numero: x.numero, tipo: tipo, stato: x.stato, storia: x.storia || [] };
+        ui.rip = { id: x.id, numero: x.numero, tipo: tipo, stato: x.stato, storia: x.storia || [] }; ui.ord = null;
         ui.righe.unshift({ d: 'Riparazione ' + num(x.numero) + ' · ' + (x.modello || x.tipo || 'dispositivo') + (tipo === 'acconto' ? ' (acconto)' : ' (saldo)'), p: importo, q: 1, rip: x.id });
         if (chi) $('cliente').value = chi;
         if (A().isAdmin() && x.sede) { $('sede-sel').value = x.sede; }
@@ -177,6 +184,50 @@
         disegna(); bozza();
       });
     }).catch(function () { toast('Non riesco a leggere la riparazione'); });
+  }
+  /* ---------- ordini ricondizionati ---------- */
+  function apriOrdine(id) {
+    api('ordini?select=id,numero,sede,total,customer_nome,customer_cognome,customer_email,data,stato,storia,vendita_id&id=eq.' + encodeURIComponent(id), { method: 'GET' }).then(function (r) {
+      var x = r && r[0]; if (!x) return toast('Ordine non trovato');
+      var d = x.data || {}, chi = ((x.customer_nome || '') + ' ' + (x.customer_cognome || '')).trim();
+      var tag = 'o:' + x.id, righe = [], somma = 0;
+      (d.items || []).forEach(function (it) {
+        var q = it.qty || 1, tot = cent(it.lineTotal);
+        righe.push({ d: ((it.model || 'iPhone') + ' ' + (it.storage || '')).trim() + (it.isNew ? ' (nuovo)' : ' ricondizionato') + (it.colors ? ' · ' + it.colors : ''), p: Math.round(tot / q), q: q, rip: tag });
+        somma += tot;
+      });
+      (d.singles || []).forEach(function (it) {
+        var q = it.qty || 1, tot = cent(it.lineTotal);
+        righe.push({ d: it.name || 'Accessorio', p: Math.round(tot / q), q: q, rip: tag }); somma += tot;
+      });
+      var resto = cent(x.total) - somma;
+      if (resto > 0) righe.push({ d: d.bundle ? 'Bundle accessori' + (d.bundle.items && d.bundle.items.length ? ' · ' + d.bundle.items.join(', ') : '') : 'Altro', p: resto, q: 1, rip: tag });
+      if (!righe.length) righe.push({ d: 'Ordine ricondizionati', p: cent(x.total), q: 1, rip: tag });
+      ui.righe = righe.concat(ui.righe.filter(function (r) { return !r.rip; }));
+      ui.rip = null;
+      ui.ord = { id: x.id, numero: x.numero, email: x.customer_email || (d.customer || {}).email || '', nome: x.customer_nome || chi, storia: x.storia || [], righe: righe.map(function (r) { return { d: r.d, q: r.q, p: r.p / 100 }; }), totale: cent(x.total) / 100, sede: x.sede || '' };
+      if (chi) $('cliente').value = chi;
+      if (A().isAdmin() && x.sede) { $('sede-sel').value = x.sede; }
+      $('rip-box').hidden = false;
+      $('rip-box').innerHTML = '<p class="lbl">Incasso ordine ricondizionati</p><b>' + esc(num(x.numero)) + ' · ' + esc(chi || 'Cliente') + '</b>'
+        + '<span class="muted">Totale ordine ' + eur(cent(x.total)) + (ui.ord.email ? ' · ' + esc(ui.ord.email) : ' · nessuna email cliente') + '</span>'
+        + (x.vendita_id ? '<p class="err" style="margin-top:10px">Questo ordine risulta già pagato: controlla prima di incassare di nuovo.</p>' : '');
+      disegna(); bozza();
+    }).catch(function () { toast('Non riesco a leggere l’ordine'); });
+  }
+  function segnaOrdinePagato(ord, v) {
+    var ts = new Date().toISOString();
+    var h = (ord.storia || []).concat([{ evento: 'pagato', ts: ts, da: A().email(), nota: 'Incassato in cassa (' + num(v.numero) + ', ' + eur(cent(v.totale)) + ')' }]);
+    return api('ordini?id=eq.' + encodeURIComponent(ord.id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ vendita_id: v.id || null, pagato_il: ts, storia: h, updated_at: ts }) });
+  }
+  function mailConferma(ord, v) {
+    var righe = (ord.righe || []).map(function (r) { return '• ' + (r.q > 1 ? r.q + ' × ' : '') + r.d + ' — ' + eur(Math.round(r.p * 100) * r.q); }).join('\n');
+    var corpo = 'Ciao ' + (ord.nome || '') + ',\n\n'
+      + 'grazie per il tuo acquisto da BottegaTech! Abbiamo ricevuto il tuo ordine ' + num(ord.numero) + '.\n\n'
+      + righe + '\n\nTotale: ' + eur(cent(v.totale)) + ' — pagato il ' + new Date().toLocaleDateString('it-IT') + ' (ricevuta ' + num(v.numero) + ').\n\n'
+      + 'Ti scriveremo appena l’ordine viene spedito, con il numero di tracking per seguirlo, e quando sarà pronto per il ritiro'
+      + (ord.sede ? ' presso BottegaTech ' + ord.sede : ' in negozio') + '.\n\nA presto,\nBottegaTech';
+    return 'mailto:' + ord.email + '?subject=' + encodeURIComponent('Conferma ordine ' + num(ord.numero) + ' — BottegaTech') + '&body=' + encodeURIComponent(corpo);
   }
   function aggiornaRiparazione(rip, stato, nota) {
     var h = (rip.storia || []).concat([{ stato: stato, ts: new Date().toISOString(), da: A().email(), nota: nota }]);
@@ -363,13 +414,15 @@
     if (!pronto()) return;
     testataSede(); caricaProdotti(); caricaOggi();
     var q = new URLSearchParams(location.search);
+    var oid = q.get('ordine') || (!q.get('rip') && ui.ord && ui.ord.id);
     var rid = q.get('rip') || (ui.rip && ui.rip.id);
-    if (rid) apriRiparazione(rid, q.get('rip') ? q.get('tipo') : ui.rip.tipo);
+    if (oid) apriOrdine(oid);
+    else if (rid) apriRiparazione(rid, q.get('rip') ? q.get('tipo') : ui.rip.tipo);
   }
 
   function init() {
     var b = load('bt_cassa_bozza_v1', null);
-    if (b && b.righe && b.righe.length) { ui.righe = b.righe; ui.sconto = b.sconto || 0; ui.rip = b.rip || null; if (ui.sconto) $('sconto').value = (ui.sconto / 100).toFixed(2).replace('.', ','); }
+    if (b && b.righe && b.righe.length) { ui.righe = b.righe; ui.sconto = b.sconto || 0; ui.rip = b.rip || null; ui.ord = b.ord || null; if (ui.sconto) $('sconto').value = (ui.sconto / 100).toFixed(2).replace('.', ','); }
     $('fondo').value = load('bt_cassa_fondo_v1', '') || '';
     disegna();
 

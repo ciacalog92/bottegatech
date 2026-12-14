@@ -60,6 +60,11 @@
     o.date = r.order_date || o.date || '';
     o.total = (r.total != null ? r.total : o.total);
     o.savedAt = r.created_at || o.savedAt;
+    o.numero = r.numero; o.stato = r.stato || 'ordinato';
+    o.corriere = r.corriere || ''; o.tracking = r.tracking || ''; o.tracking_url = r.tracking_url || '';
+    o.vendita_id = r.vendita_id || null; o.pagato_il = r.pagato_il || null; o.storia = r.storia || [];
+    o.customer = o.customer || {};
+    if (r.customer_email) o.customer.email = r.customer_email;
     return o;
   }
 
@@ -138,6 +143,7 @@
     var lines = text.split('\n');
     var order = {
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      localId: '',
       savedAt: new Date().toISOString(),
       date: '',
       customer: { nome: '', cognome: '', cellulare: '', email: '', sede: '' },
@@ -241,6 +247,7 @@
     }
     pushItem();
     order.notes = noteLines.join('\n');
+    order.localId = order.id;
     return order;
   }
 
@@ -253,7 +260,11 @@
         orders.unshift(order);
         if (orders.length > 500) orders.length = 500;
         saveOrders(orders);        // cache locale immediata (feedback istantaneo / offline)
-        syncNow();                 // invia al DB condiviso, poi ri-sincronizza
+        var lid = order.localId;
+        syncNow(function (ok) {    // invia al DB condiviso, poi ri-sincronizza
+          var o = ok && loadOrders().filter(function (x) { return x.localId === lid && isUuid(x.id); })[0];
+          if (o) setTimeout(function () { banner(o); }, 400);
+        });
       }
     } catch (e) {}
     return origEncode.apply(this, arguments);
@@ -336,7 +347,42 @@
     /* stampa: i talloncini escono uno dopo l\'altro */
     '@keyframes ohPrint{from{transform:translateY(-22px) rotate(0);opacity:0;clip-path:inset(0 0 100% 0)}to{transform:rotate(var(--tilt));opacity:1;clip-path:inset(0 0 0 0)}}',
     '.oh-ticket.oh-in{animation:ohPrint .5s cubic-bezier(.2,.8,.2,1) both}',
+    '.oh-chip{display:inline-block;margin-left:8px;font:700 11px/1 var(--f);font-stretch:85%;padding:4px 7px;border-radius:999px;vertical-align:3px;letter-spacing:.02em}',
+    '.oh-chip.dapag{background:#FFF1C9;color:#7A5600}.oh-chip.pag{background:#DDF3E7;color:var(--done)}.oh-chip.st{background:var(--mat);color:var(--ink)}',
+    '.oh-flow .oh-sec-title{display:flex;justify-content:space-between}',
+    '.oh-steps{list-style:none;margin:6px 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;counter-reset:s}',
+    '.oh-steps li{counter-increment:s;font-size:12.5px;font-weight:600;color:#8896A1;border-top:4px solid var(--mat-line);padding-top:6px;line-height:1.2}',
+    '.oh-steps li.ok{color:var(--done);border-color:var(--done)}.oh-steps li.now{color:var(--ink);border-color:var(--ink)}',
+    '.oh-pay{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF6D6;border-radius:10px;padding:10px 12px;margin-bottom:10px}',
+    '.oh-pay.ok{background:#DDF3E7;color:var(--done)}',
+    '.oh-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--mat-line);font-size:14px}',
+    '.oh-row.oh-warn{background:#FBE7E5;border-radius:10px;padding:8px 10px;border:0;margin-bottom:6px}',
+    '.oh-lbl{color:var(--ink-2);font-weight:600}',
+    '.oh-inl{display:flex;gap:6px;flex:1;min-width:220px}',
+    '.oh-in{font:500 15px var(--f);color:var(--ink);background:var(--paper);border:2px solid var(--mat-line);border-radius:10px;padding:9px 11px;min-width:0;flex:1}',
+    '.oh-in:focus{outline:none;border-color:var(--ink)}',
+    '.oh-track{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;margin:10px 0}',
+    '.oh-track[hidden]{display:none}',
+    '.oh-track .oh-wide{grid-column:1/-1}.oh-track .oh-btn{grid-column:1/-1;justify-content:center}',
+    '.oh-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}',
+    '.oh-btn.oh-dark{background:var(--ink);color:#fff;text-decoration:none}.oh-btn.oh-dark:hover{background:#000}',
+    'a.oh-btn{text-decoration:none}a.oh-btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}',
+    '.oh-mini{font:600 13px var(--f);background:none;border:0;color:var(--blue);cursor:pointer;padding:4px;text-decoration:underline}',
+    '.oh-log{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px dashed var(--mat-line);font-size:13px;color:var(--ink-2);display:grid;gap:3px}',
+    '.oh-log span{display:inline-block;min-width:92px;font-variant-numeric:tabular-nums;font-weight:600}',
+    '.oh-hint{color:var(--ink-2);font-size:14px;margin:0}',
+    '#oh-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:100001;background:#1B2A36;color:#fff;border-radius:999px;padding:11px 18px;font:600 14px "Archivo",system-ui,sans-serif;transition:.2s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}',
+    '#oh-toast.on{opacity:1;transform:translate(-50%,0)}',
+    '#oh-banner{--ink:#1B2A36;--paper:#fff;--f:"Archivo",-apple-system,system-ui,sans-serif;position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:100000;width:min(640px,calc(100% - 24px));background:#fff;color:var(--ink);border-radius:16px;box-shadow:0 18px 50px rgba(27,42,54,.35);padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-family:var(--f);border-top:6px solid #FFC83D;transition:.25s}',
+    '#oh-banner.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}',
+    '#oh-banner b{display:block;font-size:17px}#oh-banner span{font-size:14px;color:#4E5D69}',
+    '#oh-banner .oh-b-acts{display:flex;gap:8px;flex-wrap:wrap}',
+    '#oh-banner .oh-btn{font:600 14px/1 var(--f);border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:10px 14px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}',
+    '#oh-banner .oh-btn svg{width:15px;height:15px}#oh-banner .oh-btn.oh-dark{background:var(--ink);color:#fff}',
+    '#oh-banner .oh-close{border-color:transparent}',
     '@media (max-width:640px){',
+    '  .oh-track{grid-template-columns:1fr}.oh-steps li{font-size:11.5px}',
+    '  #oh-banner{bottom:calc(84px + env(safe-area-inset-bottom,0px))}',
     '  #oh-overlay{padding:0;align-items:stretch}',
     '  #oh-modal{border-radius:0;min-height:100%;max-width:none}',
     '  .oh-head{padding:calc(18px + env(safe-area-inset-top,0px)) 16px 0;gap:14px}',
@@ -392,6 +438,143 @@
     return d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + (d.getFullYear() !== oggi.getFullYear() ? ' ' + d.getFullYear() : '');
   }
   function ora(d) { return d ? d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''; }
+  function sbPatch(id, fields) {
+    if (!sbEnabled() || !isUuid(id)) return Promise.reject(new Error('offline'));
+    fields.updated_at = new Date().toISOString();
+    return window.IGAuth.fetch(SB_REST + '?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify(fields)
+    }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); });
+  }
+
+  /* ---------- stato dell'ordine, cassa ed email al cliente ---------- */
+  var STATI = [['ordinato', 'Ordinato'], ['spedito', 'Spedito'], ['arrivato', 'Pronto al ritiro'], ['ritirato', 'Ritirato']];
+  var CORRIERI = {
+    'BRT': 'https://vas.brt.it/vas/sped_det_show.hsm?referer=sped_numspe_par.htm&Nspediz=',
+    'GLS': 'https://gls-group.com/IT/it/servizi-online/ricerca-spedizioni?match=',
+    'SDA': 'https://www.sda.it/wps/portal/Servizi_online/dettaglio-spedizione?locale=it&tracing.letteraVettura=',
+    'Poste Italiane': 'https://www.poste.it/cerca/index.html#/risultati-spedizioni/',
+    'DHL': 'https://www.dhl.com/it-it/home/tracciamento.html?tracking-id=',
+    'UPS': 'https://www.ups.com/track?loc=it_IT&tracknum=',
+    'FedEx / TNT': 'https://www.fedex.com/fedextrack/?trknbr=',
+    'Altro': ''
+  };
+  function numOrd(o) { return o.numero ? 'N° ' + String(o.numero).padStart(5, '0') : ''; }
+  function nomeCliente(o) { var c = o.customer || {}; return ((c.nome || '') + ' ' + (c.cognome || '')).trim(); }
+  function sedeTxt(o) { var s = (o.customer || {}).sede; return s ? 'BottegaTech ' + s : 'BottegaTech'; }
+  function base() { return (document.body && document.body.getAttribute('data-base')) || '../'; }
+  function linkTracking(o) {
+    if (o.tracking_url) return o.tracking_url;
+    var u = CORRIERI[o.corriere];
+    return u && o.tracking ? u + encodeURIComponent(o.tracking) : '';
+  }
+  function elencoProdotti(o) {
+    var r = (o.items || []).map(function (it) { return '• ' + ((it.qty || 1) > 1 ? it.qty + ' × ' : '') + ((it.model || '') + ' ' + (it.storage || '')).trim() + (it.isNew ? ' (nuovo)' : ' ricondizionato') + (it.colors ? ' · ' + it.colors : ''); });
+    (o.singles || []).forEach(function (it) { r.push('• ' + ((it.qty || 1) > 1 ? it.qty + ' × ' : '') + (it.name || 'Accessorio')); });
+    if (o.bundle) r.push('• ' + ((o.bundle.items || []).length ? 'Bundle accessori: ' + o.bundle.items.join(', ') : 'Bundle accessori'));
+    return r.join('\n');
+  }
+  function mailto(o, oggetto, corpo) {
+    return 'mailto:' + ((o.customer || {}).email || '') + '?subject=' + origEncode(oggetto) + '&body=' + origEncode(corpo);
+  }
+  function mailConferma(o) {
+    var pag = o.vendita_id ? 'Totale: ' + euro(o.total) + ' — pagato il ' + new Date(o.pagato_il || Date.now()).toLocaleDateString('it-IT') + '.'
+                           : 'Totale: ' + euro(o.total) + ' — da pagare in negozio.';
+    return mailto(o, 'Conferma ordine ' + numOrd(o) + ' — BottegaTech',
+      'Ciao ' + (((o.customer || {}).nome) || nomeCliente(o) || '') + ',\n\ngrazie per il tuo acquisto da BottegaTech! Abbiamo ricevuto il tuo ordine ' + numOrd(o) + ':\n\n'
+      + elencoProdotti(o) + '\n\n' + pag + '\n\n'
+      + 'Ti scriveremo appena l’ordine viene spedito, con il numero di tracking per seguirlo, e quando sarà pronto per il ritiro presso ' + sedeTxt(o) + '.\n\n'
+      + 'Garanzia 12 mesi · batteria 3 mesi.\n\nA presto,\nBottegaTech');
+  }
+  function mailTracking(o) {
+    var url = linkTracking(o);
+    return mailto(o, 'Il tuo ordine ' + numOrd(o) + ' è stato spedito — BottegaTech',
+      'Ciao ' + (((o.customer || {}).nome) || nomeCliente(o) || '') + ',\n\nil tuo ordine ' + numOrd(o) + ' è stato spedito.\n\n'
+      + 'Corriere: ' + (o.corriere || '—') + '\nNumero di tracking: ' + o.tracking + '\n' + (url ? 'Segui la spedizione: ' + url + '\n' : '')
+      + '\n' + elencoProdotti(o) + '\n\nAppena arriva in negozio ti avvisiamo: potrai ritirarlo presso ' + sedeTxt(o) + '.\n\nA presto,\nBottegaTech');
+  }
+  function mailRitiro(o) {
+    var pag = o.vendita_id ? 'L’ordine è già pagato.' : 'Al ritiro: ' + euro(o.total) + ' da pagare in negozio (contanti o carta).';
+    return mailto(o, 'Il tuo ordine ' + numOrd(o) + ' è pronto per il ritiro — BottegaTech',
+      'Ciao ' + (((o.customer || {}).nome) || nomeCliente(o) || '') + ',\n\nbuone notizie: il tuo ordine ' + numOrd(o) + ' è arrivato ed è pronto per il ritiro presso ' + sedeTxt(o) + '.\n\n'
+      + elencoProdotti(o) + '\n\n' + pag + '\nPorta con te un documento d’identità.\n\nTi aspettiamo,\nBottegaTech');
+  }
+  /* salva subito in locale (risposta immediata), poi sul database */
+  function aggiornaOrdine(id, fields, evento, nota) {
+    var list = loadOrders(), o = list.filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    var ev = { evento: evento, ts: new Date().toISOString(), da: (window.IGAuth && window.IGAuth.email && window.IGAuth.email()) || '' };
+    if (nota) ev.nota = nota;
+    fields.storia = (o.storia || []).concat([ev]);
+    for (var k in fields) o[k] = fields[k];
+    if (fields.customer_email != null) { o.customer = o.customer || {}; o.customer.email = fields.customer_email; }
+    saveOrders(list); renderOrders();
+    sbPatch(id, fields).then(function () { syncNow(); }).catch(function () { avviso('Non salvato sul database: controlla la connessione e riprova'); });
+  }
+  var EVENTI = { pagato: 'Pagato in cassa', mail_conferma: 'Email di conferma inviata', spedito: 'Spedito', mail_tracking: 'Tracking inviato al cliente',
+    arrivato: 'Arrivato in negozio', mail_ritiro: 'Avviso di ritiro inviato', ritirato: 'Ritirato dal cliente', email: 'Email cliente aggiornata', riaperto: 'Stato riportato indietro' };
+  function renderFlusso(o) {
+    if (!isUuid(o.id)) return '<div class="oh-sec"><div class="oh-sec-title">Pagamento e consegna</div><p class="oh-hint">Ordine non ancora salvato sul database: si sincronizza appena c’è connessione.</p></div>';
+    var stato = o.stato || 'ordinato', idx = STATI.map(function (x) { return x[0]; }).indexOf(stato);
+    var c = o.customer || {}, email = c.email || '', id = escapeHtml(o.id);
+    var steps = '<ol class="oh-steps">' + STATI.map(function (st, i) { return '<li class="' + (i < idx ? 'ok' : i === idx ? 'now' : '') + '">' + st[1] + '</li>'; }).join('') + '</ol>';
+    var pag = o.vendita_id
+      ? '<div class="oh-pay ok"><b>Pagato</b><span>' + (o.pagato_il ? new Date(o.pagato_il).toLocaleDateString('it-IT') : '') + '</span></div>'
+      : '<div class="oh-pay"><b>Da incassare · ' + euro(o.total) + '</b><a class="oh-btn oh-dark" href="' + base() + 'cassa/?ordine=' + id + '">Incassa in cassa</a></div>';
+    var mailBox = email
+      ? '<div class="oh-row"><span class="oh-lbl">Email cliente</span><span>' + escapeHtml(email) + ' <button class="oh-mini" data-act="email-edit" type="button">cambia</button></span></div>'
+      : '<div class="oh-row oh-warn"><span class="oh-lbl">Il cliente non ha un’email</span><span class="oh-inl"><input class="oh-in" type="email" data-k="email" placeholder="nome@esempio.it" autocomplete="off"><button class="oh-btn" data-act="email-save" type="button">Salva</button></span></div>';
+    var dis = email ? '' : ' aria-disabled="true" tabindex="-1"';
+    var opts = Object.keys(CORRIERI).map(function (k) { return '<option' + (k === o.corriere ? ' selected' : '') + '>' + k + '</option>'; }).join('');
+    var trk = o.tracking
+      ? '<div class="oh-row"><span class="oh-lbl">Tracking</span><span>' + escapeHtml(o.corriere || '') + ' · <b>' + escapeHtml(o.tracking) + '</b>' + (linkTracking(o) ? ' · <a href="' + escapeHtml(linkTracking(o)) + '" target="_blank" rel="noopener">segui</a>' : '') + '</span></div>'
+      : '';
+    var form = '<div class="oh-track"' + (o.tracking && stato !== 'ordinato' ? ' hidden' : '') + '>'
+      + '<select class="oh-in" data-k="corriere">' + opts + '</select>'
+      + '<input class="oh-in" data-k="tracking" placeholder="Numero di tracking" value="' + escapeHtml(o.tracking || '') + '" autocomplete="off">'
+      + '<input class="oh-in oh-wide" data-k="url" placeholder="Link di tracciamento (facoltativo)" value="' + escapeHtml(o.tracking_url || '') + '" autocomplete="off">'
+      + '<button class="oh-btn oh-dark" data-act="track" type="button"' + (email ? '' : ' title="Salva prima l’email del cliente"') + '>' + (email ? 'Salva e invia il tracking' : 'Salva il tracking') + '</button></div>';
+    var azioni = '<div class="oh-acts">'
+      + '<a class="oh-btn" data-act="mail" data-ev="mail_conferma" href="' + escapeHtml(mailConferma(o)) + '"' + dis + '>' + IC_MAIL + 'Conferma ordine</a>'
+      + (o.tracking ? '<a class="oh-btn" data-act="mail" data-ev="mail_tracking" href="' + escapeHtml(mailTracking(o)) + '"' + dis + '>' + IC_MAIL + 'Rinvia tracking</a><button class="oh-mini" data-act="track-edit" type="button">modifica tracking</button>' : '')
+      + (stato !== 'arrivato' && stato !== 'ritirato' ? '<button class="oh-btn" data-act="arrivato" type="button">Arrivato in negozio' + (email ? ': avvisa per il ritiro' : '') + '</button>' : '')
+      + (stato === 'arrivato' ? '<a class="oh-btn" data-act="mail" data-ev="mail_ritiro" href="' + escapeHtml(mailRitiro(o)) + '"' + dis + '>' + IC_MAIL + 'Rinvia avviso di ritiro</a><button class="oh-btn oh-dark" data-act="ritirato" type="button">Segna come ritirato</button>' : '')
+      + (stato === 'ritirato' ? '<button class="oh-mini" data-act="riapri" type="button">riporta a “pronto al ritiro”</button>' : '')
+      + '</div>';
+    var storia = (o.storia || []).slice().reverse().slice(0, 8).map(function (e) {
+      var d = new Date(e.ts);
+      return '<li><span>' + d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) + ' ' + ora(d) + '</span>' + escapeHtml(EVENTI[e.evento] || e.evento) + (e.nota ? ' · ' + escapeHtml(e.nota) : '') + '</li>';
+    }).join('');
+    return '<div class="oh-sec oh-flow" data-id="' + id + '"><div class="oh-sec-title">Pagamento e consegna ' + escapeHtml(numOrd(o)) + '</div>'
+      + steps + pag + mailBox + trk + form + azioni
+      + (storia ? '<ul class="oh-log">' + storia + '</ul>' : '') + '</div>';
+  }
+  function chipStato(o) {
+    if (!isUuid(o.id)) return '';
+    var st = STATI.filter(function (x) { return x[0] === (o.stato || 'ordinato'); })[0];
+    return '<span class="oh-chip ' + (o.vendita_id ? 'pag' : 'dapag') + '">' + (o.vendita_id ? 'Pagato' : 'Da incassare') + '</span>'
+      + (o.stato && o.stato !== 'ordinato' ? '<span class="oh-chip st">' + (st ? st[1] : o.stato) + '</span>' : '');
+  }
+  function avviso(msg) {
+    var t = document.getElementById('oh-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'oh-toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on'); clearTimeout(avviso._t); avviso._t = setTimeout(function () { t.classList.remove('on'); }, 3200);
+  }
+  /* dopo l'invio di un nuovo ordine: incassa subito e conferma al cliente */
+  function banner(o) {
+    var b = document.getElementById('oh-banner');
+    if (!b) { b = document.createElement('div'); b.id = 'oh-banner'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    var email = (o.customer || {}).email;
+    b.innerHTML = '<div><b>Ordine ' + escapeHtml(numOrd(o)) + ' salvato</b><span>' + escapeHtml(nomeCliente(o) || 'Cliente') + ' · ' + euro(o.total) + '</span></div>'
+      + '<div class="oh-b-acts"><a class="oh-btn oh-dark" href="' + base() + 'cassa/?ordine=' + escapeHtml(o.id) + '">Incassa in cassa</a>'
+      + (email ? '<a class="oh-btn" data-bmail="1" href="' + escapeHtml(mailConferma(o)) + '">' + IC_MAIL + 'Conferma al cliente</a>' : '')
+      + '<button class="oh-btn oh-close" type="button" aria-label="Chiudi">Chiudi</button></div>';
+    b.classList.add('on');
+    b.onclick = function (e) {
+      if (e.target.closest('.oh-close')) return b.classList.remove('on');
+      if (e.target.closest('[data-bmail]')) aggiornaOrdine(o.id, {}, 'mail_conferma');
+    };
+  }
+
   var IC_TEL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5 3.5 2a1.5 1.5 0 0 0-1.5 1.6A11 11 0 0 0 12.4 14a1.5 1.5 0 0 0 1.6-1.5l-.5-2-2.6-.9-1.3 1.3a7 7 0 0 1-4.5-4.5L6.4 5z"/></svg>';
   var IC_MAIL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4"/></svg>';
   var IC_XLS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.5 6.5 8 10l3.5-3.5M3 13.5h10"/></svg>';
@@ -432,6 +615,7 @@
       + notesHtml
       + '<div class="oh-sec"><div class="oh-sec-title">Cliente' + (c.sede ? ' · ' + escapeHtml(c.sede) : '') + '</div>'
       + '<div class="oh-who"><strong>' + escapeHtml(((c.nome || '') + ' ' + (c.cognome || '')).trim() || 'Cliente') + '</strong>' + phoneLink + mailLink + '</div></div>'
+      + renderFlusso(o)
       + '<div class="oh-card-actions"><button class="oh-btn oh-danger" data-act="delete" data-id="' + escapeHtml(o.id) + '">Elimina ordine</button></div>'
       + '</div>';
   }
@@ -453,6 +637,21 @@
   }
 
   function renderOrders(animate) {
+    var body0 = document.getElementById('oh-body'), aperti = [], valori = {};
+    if (body0) {
+      Array.prototype.forEach.call(body0.querySelectorAll('.oh-card.oh-expanded'), function (c) { aperti.push(c.getAttribute('data-id')); });
+      Array.prototype.forEach.call(body0.querySelectorAll('.oh-flow [data-k]'), function (i) { if (i.value) valori[i.closest('.oh-flow').getAttribute('data-id') + '|' + i.getAttribute('data-k')] = i.value; });
+    }
+    _render(animate);
+    var body1 = document.getElementById('oh-body');
+    if (!body1) return;
+    aperti.forEach(function (id) { var c = body1.querySelector('.oh-card[data-id="' + id + '"]'); if (c) toggleCard(c); });
+    Object.keys(valori).forEach(function (k) {
+      var pz = k.split('|'), f = body1.querySelector('.oh-flow[data-id="' + pz[0] + '"]'), i = f && f.querySelector('[data-k="' + pz[1] + '"]');
+      if (i && i.tagName !== 'SELECT') i.value = valori[k];
+    });
+  }
+  function _render(animate) {
     var body = document.getElementById('oh-body');
     var all = visibleOrders();
     var A = window.IGAuth, admin = !!(A && A.isAdmin());
@@ -505,7 +704,7 @@
           return '<div class="oh-ticket oh-card" data-id="' + escapeHtml(o.id) + '">'
             + '<div class="oh-t-head oh-card-head" data-act="toggle" role="button" tabindex="0" aria-expanded="false">'
             + '<div class="oh-t-top"><span>' + escapeHtml(ora(orderTime(o)) || o.date || '') + (admin && c.sede ? ' · ' + escapeHtml(c.sede) : '') + '</span><span>' + itemsCount + (itemsCount === 1 ? ' articolo' : ' articoli') + '</span></div>'
-            + '<div><p class="oh-t-name">' + escapeHtml(name) + (nuovo ? '<span class="oh-stamp">Nuovo</span>' : '') + '</p>'
+            + '<div><p class="oh-t-name">' + escapeHtml(name) + (nuovo ? '<span class="oh-stamp">Nuovo</span>' : '') + chipStato(o) + '</p>'
             + '<p class="oh-t-items">' + escapeHtml(linea + extra) + '</p></div>'
             + '<div class="oh-t-total">' + euro(o.total) + '<small>Dettagli<span class="oh-chev"></span></small></div>'
             + '</div>'
@@ -772,6 +971,44 @@
           if (isUuid(id)) sbDelete(id, function () { syncNow(); });
         }
         return;
+      }
+      var flow = e.target.closest && e.target.closest('.oh-flow');
+      if (flow && act) {
+        var fid = flow.getAttribute('data-id');
+        var ord = loadOrders().filter(function (x) { return x.id === fid; })[0];
+        if (!ord) return;
+        var mail = (ord.customer || {}).email;
+        var val = function (k) { var i = flow.querySelector('[data-k="' + k + '"]'); return i ? i.value.trim() : ''; };
+        if (act === 'mail') {
+          var a = e.target.closest('a');
+          if (a && a.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return avviso('Aggiungi prima l’email del cliente'); }
+          var ev = a && a.getAttribute('data-ev');
+          setTimeout(function () { aggiornaOrdine(fid, {}, ev); }, 300);   // dopo che Mail si è aperto
+          return;
+        }
+        if (act === 'email-save' || act === 'email-edit') {
+          var v = act === 'email-save' ? val('email') : (window.prompt('Email del cliente', mail || '') || '').trim();
+          if (!v) return;
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return avviso('Email non valida');
+          return aggiornaOrdine(fid, { customer_email: v }, 'email', v);
+        }
+        if (act === 'track-edit') { var tf = flow.querySelector('.oh-track'); if (tf) { tf.hidden = false; var ti = tf.querySelector('[data-k="tracking"]'); if (ti) ti.focus(); } return; }
+        if (act === 'track') {
+          var cor = val('corriere'), num = val('tracking'), url = val('url');
+          if (!num) { avviso('Scrivi il numero di tracking'); var t0 = flow.querySelector('[data-k="tracking"]'); if (t0) t0.focus(); return; }
+          if (url && !/^https?:\/\//i.test(url)) return avviso('Il link deve iniziare con https://');
+          var campi = { corriere: cor, tracking: num, tracking_url: url || null, stato: (ord.stato === 'arrivato' || ord.stato === 'ritirato') ? ord.stato : 'spedito' };
+          var o2 = {}; for (var k in ord) o2[k] = ord[k]; for (var k2 in campi) o2[k2] = campi[k2];
+          if (mail) window.location.href = mailTracking(o2);
+          return aggiornaOrdine(fid, campi, 'spedito', cor + ' ' + num + (mail ? ' · tracking inviato al cliente' : ''));
+        }
+        if (act === 'arrivato') {
+          var o3 = {}; for (var k3 in ord) o3[k3] = ord[k3]; o3.stato = 'arrivato';
+          if (mail) window.location.href = mailRitiro(o3);
+          return aggiornaOrdine(fid, { stato: 'arrivato' }, 'arrivato', mail ? 'avviso di ritiro inviato al cliente' : '');
+        }
+        if (act === 'ritirato') return aggiornaOrdine(fid, { stato: 'ritirato' }, 'ritirato');
+        if (act === 'riapri') return aggiornaOrdine(fid, { stato: 'arrivato' }, 'riaperto');
       }
       if (act === 'toggle') {
         var card = e.target.closest('.oh-card');

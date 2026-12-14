@@ -58,7 +58,13 @@ create table if not exists public.ordini (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   order_date text, customer_nome text, customer_cognome text, customer_cellulare text, customer_email text,
-  sede text, total numeric, data jsonb not null default '{}'::jsonb
+  sede text, total numeric, data jsonb not null default '{}'::jsonb,
+  numero bigint generated always as identity,
+  stato text not null default 'ordinato' check (stato in ('ordinato','spedito','arrivato','ritirato','annullato')),
+  corriere text, tracking text, tracking_url text,
+  vendita_id uuid, pagato_il timestamptz,
+  storia jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
 );
 create index if not exists ordini_created_at_idx on public.ordini (created_at desc);
 
@@ -122,6 +128,7 @@ create table if not exists public.vendite (
   cliente text,
   riparazione_id uuid references public.riparazioni(id) on delete set null,
   riparazione_tipo text check (riparazione_tipo in ('acconto','saldo')),
+  ordine_id uuid references public.ordini(id) on delete set null,
   stato text not null default 'pagata' check (stato in ('pagata','annullata')),
   annullata_da text, annullata_il timestamptz,
   creato_da text default (auth.jwt() ->> 'email'),
@@ -129,6 +136,9 @@ create table if not exists public.vendite (
 );
 create index if not exists vendite_sede_created_idx on public.vendite (sede, created_at desc);
 create index if not exists vendite_riparazione_idx on public.vendite (riparazione_id);
+create index if not exists vendite_ordine_idx on public.vendite (ordine_id);
+alter table public.ordini drop constraint if exists ordini_vendita_fk;
+alter table public.ordini add constraint ordini_vendita_fk foreign key (vendita_id) references public.vendite(id) on delete set null;
 
 create table if not exists public.prodotti_cassa (
   id uuid primary key default gen_random_uuid(),
