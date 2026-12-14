@@ -207,3 +207,18 @@ where not exists (select 1 from public.prodotti_cassa);
 -- Primo amministratore: dopo aver creato il tuo utente (Authentication → Users → Add user),
 -- esegui questa riga con la tua email:
 -- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}'::jsonb) || '{"role":"admin"}' where email = 'TUA-EMAIL';
+
+-- Primo amministratore automatico: l'utente con questa email riceve il ruolo admin appena creato
+create or replace function public.bt_primo_admin()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if lower(new.email) = 'ciacciocalogero.work@gmail.com' then
+    new.raw_app_meta_data := coalesce(new.raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb;
+  end if;
+  return new;
+end $$;
+revoke all on function public.bt_primo_admin() from public, anon, authenticated;
+drop trigger if exists bt_primo_admin on auth.users;
+create trigger bt_primo_admin before insert or update of email on auth.users
+  for each row execute function public.bt_primo_admin();

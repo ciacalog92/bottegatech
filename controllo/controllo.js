@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var BASE = 'https://BOTTEGATECH_REF.supabase.co/rest/v1/';
+  var BASE = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/';
   var STATI = [
     { id: 'da_ordinare', label: 'Da ordinare' }, { id: 'ordinato', label: 'Ordinato' }, { id: 'arrivato', label: 'Arrivato' },
     { id: 'avvisato', label: 'Cliente avvisato' }, { id: 'chiuso', label: 'Ritirato' }

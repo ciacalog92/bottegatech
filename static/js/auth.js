@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  var SB_URL = 'https://BOTTEGATECH_REF.supabase.co';
-  var SB_KEY = 'BOTTEGATECH_ANON_KEY';
+  var SB_URL = 'https://isklwlijkkhvqnigwqdo.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza2x3bGlqa2todnFuaWd3cWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM0MjEsImV4cCI6MjExMjc3OTQyMX0.Yphumhl4eqrZ3_P7IuN2aSu3fPAMzZ9JnnmkstOsguQ';
   var DOMINIO = 'bottegatech.it';          // "negozi" -> negozi@bottegatech.it
   var KEY_SESSION = 'bt_auth_v1';
   var KEY_SEDE = 'bt_sede_v1';

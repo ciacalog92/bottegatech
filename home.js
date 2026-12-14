@@ -1,7 +1,7 @@
 /* BottegaTech · Home: saluto, numeri dei lavori e talloncini "In sospeso" */
 (function () {
   'use strict';
-  var BASE = 'https://BOTTEGATECH_REF.supabase.co/rest/v1/';
+  var BASE = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/';
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }

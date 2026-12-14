@@ -23,7 +23,7 @@
   /* ---------- Supabase (fonte dati condivisa; localStorage = cache offline) ---------- */
 
   // Accesso e token: static/js/auth.js (window.IGAuth)
-  var SB_REST = 'https://BOTTEGATECH_REF.supabase.co/rest/v1/ordini';
+  var SB_REST = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/ordini';
 
   function sbEnabled() { return typeof window.fetch === 'function' && !!window.IGAuth && window.IGAuth.isLogged() && window.IGAuth.authorized(); }
 
