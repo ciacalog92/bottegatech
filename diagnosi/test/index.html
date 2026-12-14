@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#E6ECEF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Test del dispositivo — BottegaTech</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+  :root{--mat:#E6ECEF;--mat-line:#D3DCE1;--ink:#1B2A36;--ink-2:#4E5D69;--paper:#fff;--blue:#1561D6;--tape:#FFC83D;--done:#1E8A57;--red:#C4291C;
+    --f:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%}
+  body{background-color:var(--mat);background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+    background-size:28px 28px;background-position:-1px -1px;color:var(--ink);font-family:var(--f);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  button{font:inherit;color:inherit}
+  .wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(22px + env(safe-area-inset-bottom,0px))}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px;font-size:14px;font-weight:600;color:var(--ink-2)}
+  .prog{display:flex;gap:4px;flex:1;max-width:220px}
+  .prog i{flex:1;height:6px;border-radius:999px;background:var(--mat-line)}
+  .prog i.ok{background:var(--done)}.prog i.ko{background:var(--red)}.prog i.na{background:#9AA7B1}.prog i.cur{background:var(--ink)}
+  .card{background:var(--paper);border-radius:18px;padding:24px 20px;flex:1;display:flex;flex-direction:column}
+  .lbl{font-size:12px;font-weight:700;font-stretch:80%;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);margin:0 0 8px}
+  h1{margin:0 0 10px;font-weight:800;font-stretch:125%;font-size:36px;line-height:.95;letter-spacing:-.02em;text-transform:uppercase}
+  h2{margin:0 0 8px;font-weight:800;font-stretch:115%;font-size:28px;line-height:1.05;letter-spacing:-.01em}
+  p{margin:0 0 14px;font-size:16.5px;line-height:1.45;color:var(--ink-2)}
+  .grow{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:12px 0}
+  .btns{display:grid;gap:10px;margin-top:auto;padding-top:16px}
+  .btns.two{grid-template-columns:1fr 1fr}
+  .btn{border:2px solid var(--ink);background:var(--paper);border-radius:14px;padding:16px;font-size:17px;font-weight:700;font-stretch:95%;cursor:pointer;text-align:center}
+  .btn.dark{background:var(--ink);color:#fff}
+  .btn.ok{background:var(--done);border-color:var(--done);color:#fff}
+  .btn.ko{background:#fff;border-color:var(--red);color:var(--red)}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2);font-weight:600;padding:10px}
+  .btn:active{transform:scale(.98)}
+  .icon{width:96px;height:96px;border-radius:50%;background:var(--mat);display:grid;place-items:center}
+  .icon svg{width:46px;height:46px}
+  .meter{width:100%;height:22px;border-radius:999px;background:var(--mat);overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:var(--done);border-radius:999px;transition:width .08s}
+  .big{font-weight:800;font-stretch:120%;font-size:44px;font-variant-numeric:tabular-nums}
+  video{width:100%;max-height:52vh;border-radius:14px;background:#000;object-fit:cover}
+  .err{background:#FBE7E5;color:var(--red);border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;width:100%}
+  .vals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+  .vals div{background:var(--mat);border-radius:12px;padding:10px;text-align:center}
+  .vals b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .vals span{font-size:12px;color:var(--ink-2)}
+  .chk{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+  .chk i{width:22px;height:22px;border-radius:50%;background:var(--mat);display:grid;place-items:center;font-style:normal;font-size:13px}
+  .chk.on i{background:var(--done);color:#fff}
+  /* schermo intero: touch e colori */
+  .full{position:fixed;inset:0;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
+  .grid{display:grid;width:100%;height:100%}
+  .grid span{border:1px solid rgba(27,42,54,.12);background:#fff}
+  .grid span.on{background:var(--done);border-color:var(--done)}
+  .hint{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
+  .giveup{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;border:0;background:rgba(27,42,54,.85);color:#fff;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:700}
+  .sum{list-style:none;margin:6px 0 0;padding:0}
+  .sum li{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1.5px dashed var(--mat-line);font-size:16px;font-weight:600}
+  .sum li:first-child{border-top:0}
+  .stamp{transform:rotate(-6deg);font:800 12px/1 var(--f);font-stretch:70%;letter-spacing:.06em;text-transform:uppercase;padding:5px 7px;border:2px solid currentColor;border-radius:5px}
+  .s-ok{color:var(--done)}.s-ko{color:var(--red)}.s-na{color:var(--ink-2)}
+  .sent{background:#E6F4EC;color:var(--done);border-radius:12px;padding:12px 14px;font-weight:700;font-size:15px;margin-top:14px}
+  .sent.off{background:var(--mat);color:var(--ink-2)}
+  /* righe con più prove (tasti, ricarica) */
+  .rows{display:grid;gap:10px;width:100%}
+  @media (min-width:700px){.wrap{max-width:680px}}
+  .rw{background:var(--mat);border-radius:14px;padding:12px 12px 12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+  .rw b{display:block;font-size:16px;line-height:1.2}
+  .rw small{display:block;font-size:13.5px;line-height:1.35;color:var(--ink-2);margin-top:3px}
+  .rw .rb{display:flex;gap:5px}
+  .rw .rb button{border:2px solid transparent;background:#fff;border-radius:10px;min-width:44px;height:42px;padding:0 10px;font-weight:700;font-size:14px;color:var(--ink-2)}
+  .rw .rb button[aria-pressed="true"][data-v="ok"]{border-color:var(--done);color:var(--done);background:#E6F4EC}
+  .rw .rb button[aria-pressed="true"][data-v="ko"]{border-color:var(--red);color:var(--red);background:#FBE7E5}
+  .rw .rb button[aria-pressed="true"][data-v="na"]{border-color:var(--ink-2);color:var(--ink)}
+  .rw .prova{grid-column:1 / -1;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:10px;font-weight:700;font-size:14.5px}
+  .rw .prova.armed{background:var(--tape);border-color:var(--tape)}
+  @media (max-width:430px){.rw{grid-template-columns:1fr}.rw .rb{display:grid;grid-template-columns:repeat(3,1fr)}}
+  .meter{position:relative;overflow:visible}
+  .meter .soglia{position:absolute;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:var(--ink)}
+  .meter i.sopra{background:var(--done)}.meter i.sotto{background:#9AA7B1}
+  .mstat{font-size:14.5px;font-weight:600;color:var(--ink-2);text-align:center;font-variant-numeric:tabular-nums}
+  .lens{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .lens button{border:2px solid var(--mat-line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:700}
+  .lens button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+  .mod{display:inline-block;background:var(--mat);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;margin:0 0 14px}
+  body.fs{overflow:hidden}
+  .full.col{top:0;left:0;right:0;bottom:auto;height:100lvh;min-height:100vh}
+  .hint{transition:opacity .4s}
+  .hint.via{opacity:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span id="step-l">BottegaTech · Test</span><div class="prog" id="prog"></div></div>
+  <div class="card" id="card"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var SB = 'https://BOTTEGATECH_REF.supabase.co/rest/v1/diagnosi_test';
+  var KEY = 'BOTTEGATECH_ANON_KEY';
+  var Q = new URLSearchParams(location.search);
+  var SID = (Q.get('s') || '').toLowerCase();
+  if (!/^[0-9a-f-]{36}$/.test(SID)) SID = '';
+  var MODELLO = (Q.get('m') || '').slice(0, 60);
+  var PT = (Q.get('p') || '').slice(0, 20);
+  // iPadOS si presenta come un Mac: lo riconosco dal touch
+  var IPAD = /ipad/i.test(MODELLO + PT) || (!MODELLO && (/iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)));
+  var DISP = IPAD ? 'iPad' : 'telefono';
+  var esiti = {}, cur = -1, cleanup = null;
+  var card = document.getElementById('card');
+  function $(s) { return card.querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------- cosa ha questo modello (nome letto dal Mac) ---------- */
+  var CAP = IPAD ? (function () {
+    var m = PT.match(/iPad(\d+),(\d+)/), ma = m ? +m[1] : 0, mi = m ? +m[2] : 0, pro = /pro/i.test(MODELLO);
+    if (!ma) return { ipad: true, noto: false, home: null, flash: pro ? true : null, wireless: false, magsafe: false, azione: false, silenzioso: false, ctrlcam: false, faceid: null };
+    var home = pro ? ma < 8 : ma < 13;
+    var mini6 = ma === 14 && mi <= 2;
+    return { ipad: true, noto: true, home: home, flash: pro || mini6 || ma >= 16 && /mini/i.test(MODELLO), wireless: false, magsafe: false, azione: false, silenzioso: false, ctrlcam: false, faceid: pro && ma >= 8 };
+  })() : (function (nome) {
+    var n = nome.toLowerCase(), se = /iphone se/.test(n), air = /iphone air/.test(n), e16 = /16e/.test(n), pro = /pro/.test(n);
+    var num = air ? 17 : /iphone x/.test(n) ? 10 : +((n.match(/iphone (\d+)/) || [])[1] || 0);
+    var noto = se || air || num > 0;
+    if (!noto) return { noto: false, home: null, flash: true, wireless: null, magsafe: null, azione: null, silenzioso: null, ctrlcam: null, faceid: null };
+    var home = se || num <= 8;
+    return {
+      noto: true, home: home, flash: true, faceid: !home, silenzioso: !(!se && ((num === 15 && pro) || num >= 16)),
+      wireless: se ? /2nd|3rd|2a|3a|\(2|\(3|2020|2022/.test(n) : num >= 8,
+      magsafe: !se && !e16 && num >= 12,
+      azione: !se && ((num === 15 && pro) || num >= 16),
+      ctrlcam: !se && !e16 && num >= 16
+    };
+  })(MODELLO);
+  function serve(v) { return v !== false; } // null = modello sconosciuto: mostra la prova con “—”
+
+  var IC = {
+    touch: '<path d="M9 11V5a2 2 0 0 1 4 0v6m0-2a2 2 0 0 1 4 0v3m0-1a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L4 16a2 2 0 0 1 3-2.6L9 15V11"/>',
+    color: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',
+    sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    move: '<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/>',
+    gps: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    flash: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>'
+  };
+  function icon(n) { return '<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[n] + '</svg></div>'; }
+
+  /* ---------- invio dei risultati alla diagnosi sul Mac ---------- */
+  var sendTimer = null, lastSendOk = null;
+  function invia() {
+    if (!SID) return;
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(function () {
+      var fatti = TESTS.filter(function (t) { return esiti[t.id]; }).length;
+      var info = { schermo: screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio || 1), modello: MODELLO, ua: navigator.userAgent.slice(0, 180), fatti: fatti, totale: TESTS.length };
+      fetch(SB + '?on_conflict=id', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ id: SID, esiti: esiti, info: info, updated_at: new Date().toISOString() }) })
+        .then(function (r) { lastSendOk = r.ok; }).catch(function () { lastSendOk = false; });
+    }, 150);
+  }
+
+  function prog() {
+    document.getElementById('prog').innerHTML = TESTS.map(function (t, i) { return '<i class="' + (esiti[t.id] || (i === cur ? 'cur' : '')) + '"></i>'; }).join('');
+    document.getElementById('step-l').textContent = cur >= 0 && cur < TESTS.length ? 'Test ' + (cur + 1) + ' di ' + TESTS.length : 'BottegaTech · Test';
+  }
+  function fine(id, v, extra) {
+    if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k]) esiti[k] = extra[k]; else delete esiti[k]; });
+    esiti[id] = v; invia();
+    vai(cur + 1);
+  }
+  function unisci(vals) {
+    var v = vals.filter(function (x) { return x && x !== 'na'; });
+    if (!v.length) return vals.some(function (x) { return x === 'na'; }) ? 'na' : '';
+    return v.indexOf('ko') >= 0 ? 'ko' : 'ok';
+  }
+  function domanda(okLbl, koLbl) {
+    return '<div class="btns two"><button class="btn ko" data-r="ko">' + (koLbl || 'No') + '</button><button class="btn ok" data-r="ok">' + (okLbl || 'Sì') + '</button></div>'
+      + '<button class="btn ghost" data-r="na">Salta questo test</button>';
+  }
+  card.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-r]'); if (!b || cur < 0 || cur >= TESTS.length) return;
+    fine(TESTS[cur].id, b.getAttribute('data-r'));
+  });
+  function stopStream(s) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); }
+
+  /* schermo intero che copre anche la barra di stato (iPhone Air, Pro Max, ecc.) */
+  var META = document.querySelector('meta[name="theme-color"]');
+  function pieno(colore) {
+    var html = document.documentElement;
+    if (colore) { html.style.background = colore; document.body.style.background = colore; META.setAttribute('content', colore); document.body.classList.add('fs'); }
+    else { html.style.background = ''; document.body.style.background = ''; META.setAttribute('content', '#E6ECEF'); document.body.classList.remove('fs'); }
+  }
+
+  /* ---------- prove con più righe: tasti, ricarica ---------- */
+  function righe(id, titolo, lbl, testo, voci, calcola) {
+    var val = {}, armata = null, nascosto = 0;
+    card.innerHTML = '<p class="lbl">' + lbl + '</p><h2>' + titolo + '</h2><p>' + testo + '</p>'
+      + '<div class="rows">' + voci.map(function (v) {
+          return '<div class="rw" data-k="' + v.k + '"><div><b>' + esc(v.nome) + '</b><small>' + v.aiuto + '</small></div>'
+            + '<div class="rb">' + [['ok', 'Sì'], ['ko', 'No'], ['na', '—']].map(function (o) { return '<button type="button" data-k="' + v.k + '" data-v="' + o[0] + '" aria-pressed="false" aria-label="' + esc(v.nome) + ': ' + o[1] + '">' + o[1] + '</button>'; }).join('') + '</div>'
+            + (v.auto ? '<button type="button" class="prova" data-p="' + v.k + '">' + v.auto + '</button>' : '') + '</div>';
+        }).join('') + '</div>'
+      + '<div class="btns"><button class="btn dark" id="avanti">Continua</button></div>';
+    function segna(k, v) {
+      val[k] = val[k] === v ? '' : v;
+      card.querySelectorAll('.rb button[data-k="' + k + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === val[k])); });
+    }
+    function vis() {
+      if (document.hidden) { nascosto = Date.now(); return; }
+      if (armata && nascosto && Date.now() - nascosto > 300) {
+        var k = armata; armata = null; if (val[k] !== 'ok') segna(k, 'ok');
+        var p = card.querySelector('[data-p="' + k + '"]'); if (p) { p.classList.remove('armed'); p.textContent = 'Rilevato ✓'; }
+      }
+    }
+    document.addEventListener('visibilitychange', vis);
+    cleanup = function () { document.removeEventListener('visibilitychange', vis); };
+    card.querySelector('.rows').addEventListener('click', function (e) {
+      var b = e.target.closest('.rb button'); if (b) return segna(b.getAttribute('data-k'), b.getAttribute('data-v'));
+      var p = e.target.closest('.prova');
+      if (p) {
+        card.querySelectorAll('.prova.armed').forEach(function (x) { x.classList.remove('armed'); });
+        armata = p.getAttribute('data-p'); p.classList.add('armed'); p.textContent = 'In attesa: premi il tasto…';
+      }
+    });
+    $('#avanti').onclick = function () { var r = calcola(val); fine(id, unisci(voci.map(function (v) { return val[v.k]; })) || 'na', r); };
+  }
+
+  /* ---------- i test ---------- */
+  var TESTS = [
+    { id: 'touch', nome: 'Touch', run: function () {
+      card.innerHTML = '<p class="lbl">Schermo</p><h2>Touch</h2><p>Passa il dito su tutti i riquadri finché diventano verdi. Un riquadro che non si colora indica una zona del touch che non funziona.</p><div class="grow">' + icon('touch') + '</div><div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="na">Salta questo test</button>';
+      $('#go').onclick = function () {
+        // riquadri di circa 60 punti: stesso dito su iPhone SE e su Pro Max
+        var lato = Math.max(62, Math.min(innerWidth, innerHeight) / 8), cols = Math.max(5, Math.round(innerWidth / lato)), rows = Math.max(8, Math.round(innerHeight / lato)), n = cols * rows, fatti = 0;
+        var full = document.createElement('div'); full.className = 'full';
+        full.innerHTML = '<div class="grid" style="grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr)">' + new Array(n + 1).join('<span></span>') + '</div><div class="hint" id="th">0 di ' + n + '</div><button class="giveup" id="tg">Una zona non risponde</button>';
+        document.body.appendChild(full); pieno('#ffffff');
+        var th = full.querySelector('#th');
+        function hit(x, y) {
+          var el = document.elementFromPoint(x, y);
+          if (el && el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('grid') && !el.classList.contains('on')) {
+            el.classList.add('on'); fatti++; th.textContent = fatti + ' di ' + n;
+            if (fatti === n) { setTimeout(function () { fine('touch', 'ok'); }, 250); }
+          }
+        }
+        function tt(e) { if (e.target.id === 'tg') return; e.preventDefault(); for (var i = 0; i < e.touches.length; i++) hit(e.touches[i].clientX, e.touches[i].clientY); }
+        full.addEventListener('touchstart', tt, { passive: false });
+        full.addEventListener('touchmove', tt, { passive: false });
+        full.addEventListener('mousemove', function (e) { if (e.buttons) hit(e.clientX, e.clientY); });
+        full.querySelector('#tg').addEventListener('click', function () { fine('touch', 'ko'); });
+        cleanup = function () { full.remove(); pieno(null); };
+      };
+    } },
+    { id: 'colori', nome: 'Colori e pixel', run: function () {
+      card.innerHTML = '<p class="lbl">Schermo</p><h2>Colori e pixel</h2><p>Lo schermo diventa di diversi colori pieni, anche sotto la barra in alto. Tocca per passare al colore successivo e cerca macchie, righe, pixel spenti o zone più scure.</p><div class="grow">' + icon('color') + '</div><div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="na">Salta questo test</button>';
+      $('#go').onclick = function () {
+        var col = ['#ffffff', '#000000', '#ff0000', '#00ff00', '#0000ff', '#808080'], i = 0, ht;
+        var full = document.createElement('div'); full.className = 'full col'; full.style.background = col[0];
+        full.innerHTML = '<div class="hint">Tocca per cambiare colore · 1 di ' + col.length + '</div>';
+        document.body.appendChild(full); window.scrollTo(0, 0); pieno(col[0]);
+        var hint = full.querySelector('.hint');
+        function mostra() { hint.classList.remove('via'); clearTimeout(ht); ht = setTimeout(function () { hint.classList.add('via'); }, 1600); }
+        mostra();
+        full.addEventListener('click', function () {
+          i++;
+          if (i >= col.length) {
+            clearTimeout(ht); full.remove(); pieno(null);
+            card.innerHTML = '<p class="lbl">Schermo</p><h2>Hai visto macchie, righe o pixel spenti?</h2><div class="grow">' + icon('color') + '</div>'
+              + '<div class="btns two"><button class="btn ko" data-r="ko">Sì, difetti</button><button class="btn ok" data-r="ok">No, tutto ok</button></div><button class="btn ghost" id="again">Rivedi i colori</button>';
+            $('#again').onclick = function () { TESTS[cur].run(); };
+            return;
+          }
+          full.style.background = col[i]; pieno(col[i]); hint.textContent = 'Tocca per cambiare colore · ' + (i + 1) + ' di ' + col.length;
+          hint.style.background = i === 1 ? '#fff' : ''; hint.style.color = i === 1 ? '#1B2A36' : '';
+          mostra();
+        });
+        cleanup = function () { clearTimeout(ht); full.remove(); pieno(null); };
+      };
+    } },
+    IPAD && { id: 'pencil', nome: 'Apple Pencil', run: function () {
+      card.innerHTML = '<p class="lbl">Schermo</p><h2>Apple Pencil</h2><p>Abbina la Pencil (agganciala al lato o collegala) e disegna nel riquadro. Il test passa da solo quando l’iPad riconosce la Pencil e la pressione.</p>'
+        + '<div class="grow" style="width:100%"><canvas id="pc" style="width:100%;height:42vh;background:var(--mat);border-radius:14px;touch-action:none"></canvas>'
+        + '<div class="vals"><div><b id="pp">–</b><span>Pressione</span></div><div><b id="pt">–</b><span>Inclinazione</span></div><div><b id="pn">0</b><span>Tratti</span></div></div>'
+        + '<p class="mstat" id="pm">Disegna con la Pencil…</p></div>'
+        + '<div class="btns two"><button class="btn ko" data-r="ko">Non scrive</button><button class="btn" data-r="na">Non ho la Pencil</button></div>';
+      var cv = $('#pc'), cx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, ult = null, tratti = 0, pmin = 1, pmax = 0, dita = 0, fatto = false;
+      var r0 = cv.getBoundingClientRect(); cv.width = r0.width * dpr; cv.height = r0.height * dpr; cx.scale(dpr, dpr); cx.lineCap = 'round'; cx.strokeStyle = '#1B2A36';
+      function pt(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+      cv.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); ult = pt(e);
+        if (e.pointerType !== 'pen') { dita++; if (dita > 2) $('#pm').textContent = 'Questo è il dito: usa la punta della Pencil.'; }
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (!ult || !e.buttons) return; e.preventDefault();
+        var p = pt(e), pen = e.pointerType === 'pen', pr = pen ? e.pressure : 0.3;
+        cx.lineWidth = pen ? 1 + pr * 7 : 3; cx.strokeStyle = pen ? '#1B2A36' : '#9AA7B1';
+        cx.beginPath(); cx.moveTo(ult[0], ult[1]); cx.lineTo(p[0], p[1]); cx.stroke(); ult = p;
+        if (pen) {
+          pmin = Math.min(pmin, pr); pmax = Math.max(pmax, pr);
+          $('#pp').textContent = Math.round(pr * 100) + '%'; $('#pt').textContent = (e.altitudeAngle != null ? Math.round(90 - e.altitudeAngle * 180 / Math.PI) : (Math.abs(e.tiltX) + Math.abs(e.tiltY))) + '°';
+        }
+      });
+      cv.addEventListener('pointerup', function (e) {
+        ult = null; if (e.pointerType !== 'pen') return;
+        tratti++; $('#pn').textContent = tratti;
+        var ok = tratti >= 3 && pmax - pmin > 0.15;
+        $('#pm').textContent = ok ? 'Pencil e pressione riconosciute.' : 'Ancora qualche tratto, premendo più o meno forte.';
+        if (ok && !fatto) { fatto = true; setTimeout(function () { fine('pencil', 'ok'); }, 700); }
+      });
+    } },
+    { id: 'altoparlante', nome: IPAD ? 'Altoparlanti' : 'Altoparlante', run: function () {
+      card.innerHTML = IPAD
+        ? '<p class="lbl">Audio</p><h2>Altoparlanti</h2><p>Gira l’iPad in orizzontale, alza il volume e prova i due lati: le note devono uscire solo dal lato scelto.</p><div class="grow">' + icon('sound')
+          + '<div class="btns" style="grid-template-columns:1fr 1fr 1fr;width:100%;padding:0"><button class="btn" data-ch="l">Sinistra</button><button class="btn dark" data-ch="b">Tutti</button><button class="btn" data-ch="r">Destra</button></div></div>'
+          + '<p style="text-align:center;margin:0">Entrambi i lati suonano forte e pulito, senza gracchiare?</p>' + domanda()
+        : '<p class="lbl">Audio</p><h2>Altoparlante</h2><p>Togli il silenzioso, alza il volume e premi “Riproduci”: senti tre note dall’altoparlante in basso.</p><div class="grow">' + icon('sound') + '<button class="btn dark" data-ch="b" style="width:100%">Riproduci</button></div>'
+          + '<p style="text-align:center;margin:0">Hai sentito le tre note forti e pulite, senza gracchiare?</p>' + domanda();
+      var audio = null, urls = {};
+      card.querySelectorAll('[data-ch]').forEach(function (b) {
+        b.onclick = function () {
+          var ch = b.getAttribute('data-ch');
+          if (audio) audio.pause();
+          audio = new Audio(urls[ch] || (urls[ch] = wav(ch)));
+          audio.play().catch(function () {});
+        };
+      });
+      cleanup = function () { if (audio) audio.pause(); };
+    } },
+    { id: 'microfono', nome: 'Microfono', run: function () {
+      // soglia fissa misurata senza il controllo automatico del guadagno: uguale su tutti gli iPhone
+      var MIN = -70, MAX = -10, SOGLIA = -38, SERVE = 1.2, LIMITE = 15;
+      var pos = function (db) { return Math.max(0, Math.min(100, (db - MIN) / (MAX - MIN) * 100)); };
+      card.innerHTML = '<p class="lbl">Audio</p><h2>Microfono</h2><p>Premi “Inizia”, consenti il microfono, poi parla a voce normale a una spanna dal telefono. Il test passa quando la voce resta <b>sopra la linea</b> per ' + String(SERVE).replace('.', ',') + ' secondi.</p>'
+        + '<div class="grow">' + icon('mic') + '<div class="meter"><i id="lv" class="sotto"></i><span class="soglia" style="left:' + pos(SOGLIA) + '%"></span></div><div class="mstat" id="ms">Livello: —</div><div id="me" hidden class="err"></div></div>'
+        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">Nessun segnale</button><button class="btn ghost" data-r="na">Salta questo test</button>';
+      var stream = null, ctx = null, raf = 0;
+      cleanup = function () { cancelAnimationFrame(raf); stopStream(stream); if (ctx) ctx.close(); };
+      $('#go').onclick = function () {
+        var g = this; g.disabled = true; g.textContent = 'In ascolto…';
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+          stream = s; ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state === 'suspended') ctx.resume();
+          var an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(s).connect(an);
+          var buf = new Float32Array(an.fftSize), sopra = 0, t0 = performance.now(), prima = t0, liscio = MIN, picco = MIN;
+          (function loop(now) {
+            now = now || performance.now();
+            var dt = Math.min(0.1, (now - prima) / 1000); prima = now;
+            an.getFloatTimeDomainData(buf);
+            var rms = 0; for (var i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+            var db = rms > 0 ? 20 * Math.log10(rms) : MIN;
+            liscio = db > liscio ? db : liscio * 0.85 + db * 0.15; picco = Math.max(picco, db);
+            var lv = $('#lv'), ms = $('#ms'); if (!lv) return;
+            lv.style.width = pos(liscio) + '%'; lv.className = db >= SOGLIA ? 'sopra' : 'sotto';
+            if (db >= SOGLIA) sopra += dt;
+            ms.textContent = 'Sopra la linea: ' + Math.min(SERVE, sopra).toFixed(1).replace('.', ',') + ' di ' + String(SERVE).replace('.', ',') + ' s';
+            if (sopra >= SERVE) { lv.style.width = '100%'; setTimeout(function () { fine('microfono', 'ok'); }, 300); return; }
+            if ((now - t0) / 1000 > LIMITE && $('#me').hidden) {
+              var m = $('#me'); m.hidden = false;
+              m.textContent = picco < SOGLIA - 15 ? 'Il microfono non sente quasi niente: probabile guasto o griglia ostruita.' : 'Segnale debole: il microfono sente, ma non abbastanza forte. Controlla la griglia in basso, poi riprova o segna KO.';
+            }
+            raf = requestAnimationFrame(loop);
+          })();
+        }).catch(function (e) { var m = $('#me'); m.hidden = false; m.textContent = 'Microfono non disponibile: ' + (e && e.name === 'NotAllowedError' ? 'permesso negato. Riprova e tocca “Consenti”.' : 'nessun segnale dal microfono.'); g.disabled = false; g.textContent = 'Riprova'; });
+      };
+    } },
+    camTest('cam_post', 'Fotocamera posteriore', 'environment'),
+    camTest('cam_ant', 'Fotocamera anteriore', 'user'),
+    CAP.flash !== false && { id: 'flash', nome: 'Flash', run: function () {
+      card.innerHTML = '<p class="lbl">Fotocamere</p><h2>Flash</h2><p id="fp">Premi “Accendi il flash” e guarda il retro del telefono.</p><div class="grow">' + icon('flash') + '<button class="btn dark" id="go" style="width:100%">Accendi il flash</button><div id="fe" hidden class="err"></div></div>'
+        + '<p style="text-align:center;margin:0">Il flash si è acceso?</p>' + domanda();
+      var stream = null, track = null, acceso = false;
+      cleanup = function () { if (track && acceso) { try { track.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {} } stopStream(stream); };
+      function manuale() {
+        stopStream(stream); stream = null; track = null;
+        $('#go').hidden = true;
+        $('#fp').innerHTML = 'Questo Safari non può accendere il flash da solo. Apri il <b>Centro di Controllo</b> (scorri giù dall’angolo in alto a destra; su iPhone con tasto Home, su dal basso), tocca la <b>torcia</b> e guarda il retro, poi spegnila e torna qui.';
+      }
+      $('#go').onclick = function () {
+        var g = this;
+        if (track) { acceso = !acceso; track.applyConstraints({ advanced: [{ torch: acceso }] }).catch(manuale); g.textContent = acceso ? 'Spegni il flash' : 'Accendi il flash'; return; }
+        g.disabled = true;
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' } }, audio: false }).then(function (s) {
+          stream = s; var t = s.getVideoTracks()[0], c = t.getCapabilities ? t.getCapabilities() : {};
+          if (!c.torch) return manuale();
+          track = t; acceso = true;
+          return t.applyConstraints({ advanced: [{ torch: true }] }).then(function () { g.disabled = false; g.textContent = 'Spegni il flash'; });
+        }).catch(manuale);
+      };
+    } },
+    { id: 'tasti', nome: 'Tasti e sblocco', run: function () {
+      var v = [
+        { k: 'vol_su', nome: 'Volume +', aiuto: 'Premi il tasto volume su: compare la barra del volume?' },
+        { k: 'vol_giu', nome: 'Volume −', aiuto: 'Premi il tasto volume giù: la barra scende?' },
+        IPAD ? { k: 'laterale', nome: 'Tasto superiore', aiuto: 'Tocca “Prova”, premi una volta il tasto in alto (lo schermo si spegne), poi sblocca e torna qui.', auto: 'Prova il tasto superiore' }
+             : { k: 'laterale', nome: 'Tasto laterale', aiuto: 'Tocca “Prova”, premi una volta il tasto laterale (lo schermo si spegne), poi sblocca e torna qui.', auto: 'Prova il tasto laterale' }
+      ];
+      if (serve(CAP.home)) v.push({ k: 'home', nome: 'Tasto Home', aiuto: 'Tocca “Prova”, premi il tasto Home (torni alla schermata Home), poi riapri Safari.', auto: 'Prova il tasto Home' });
+      if (CAP.azione) v.push({ k: 'azione', nome: 'Tasto Azione', aiuto: 'Premi e tieni premuto il tasto Azione: esegue la sua funzione (di solito Silenzioso)?' });
+      if (serve(CAP.silenzioso)) v.push({ k: 'silenzioso', nome: 'Interruttore silenzioso', aiuto: 'Sposta l’interruttore sul lato: in alto compare “Silenzioso” e poi “Suoneria”?' });
+      if (serve(CAP.ctrlcam)) v.push({ k: 'ctrlcam', nome: 'Controllo fotocamera', aiuto: 'Tocca “Prova”, premi il tasto in basso sul lato destro: si apre la Fotocamera. Poi torna qui.', auto: 'Prova Controllo fotocamera' });
+      v.push(CAP.faceid === true
+        ? { k: 'bio', nome: 'Face ID', aiuto: 'Blocca ' + (IPAD ? 'l’iPad' : 'il telefono') + ' e sbloccalo con il viso: funziona al primo colpo?' + (IPAD ? ' Va bene sia in verticale sia in orizzontale.' : '') }
+        : CAP.faceid === false
+          ? { k: 'bio', nome: 'Touch ID', aiuto: 'Blocca ' + (IPAD ? 'l’iPad' : 'il telefono') + ' e sbloccalo con l’impronta' + (IPAD && !CAP.home ? ' sul tasto in alto' : '') + ': funziona al primo colpo?' }
+          : { k: 'bio', nome: 'Face ID o Touch ID', aiuto: 'Blocca il dispositivo e sbloccalo con il viso o l’impronta: funziona al primo colpo?' });
+      righe('tasti', 'Tasti e sblocco', 'Tasti', 'Prova ogni tasto e segna Sì o No. Dove c’è “Prova”, il test si accorge da solo che il tasto ha funzionato.', v, function (val) {
+        return { tasti_volume: unisci([val.vol_su, val.vol_giu]), tasto_laterale: val.laterale || '', altri_tasti: unisci([val.home, val.azione, val.silenzioso, val.ctrlcam]), biometria: val.bio || '' };
+      });
+    } },
+    { id: 'movimento', nome: 'Sensori di movimento', run: function () {
+      card.innerHTML = '<p class="lbl">Sensori</p><h2>Accelerometro e giroscopio</h2><p>Premi “Inizia”, consenti l’accesso al movimento, poi muovi e ruota il telefono.</p><div class="grow">' + icon('move')
+        + '<div class="vals"><div><b id="ax">–</b><span>X</span></div><div><b id="ay">–</b><span>Y</span></div><div><b id="az">–</b><span>Z</span></div></div>'
+        + '<div class="chk" id="c1"><i>✓</i>Accelerometro</div><div class="chk" id="c2"><i>✓</i>Giroscopio</div><div id="se" hidden class="err"></div></div>'
+        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">I valori non cambiano</button><button class="btn ghost" data-r="na">Salta questo test</button>';
+      var on = function () {}, acc = false, gyr = false, base = null;
+      cleanup = function () { window.removeEventListener('devicemotion', on); };
+      $('#go').onclick = function () {
+        var start = function () {
+          on = function (e) {
+            var a = e.accelerationIncludingGravity || {}, r = e.rotationRate || {};
+            if (a.x != null) {
+              $('#ax').textContent = a.x.toFixed(1); $('#ay').textContent = a.y.toFixed(1); $('#az').textContent = a.z.toFixed(1);
+              if (!base) base = [a.x, a.y, a.z];
+              if (Math.abs(a.x - base[0]) + Math.abs(a.y - base[1]) + Math.abs(a.z - base[2]) > 6) { acc = true; $('#c1').classList.add('on'); }
+            }
+            if (r.alpha != null && Math.abs(r.alpha) + Math.abs(r.beta) + Math.abs(r.gamma) > 120) { gyr = true; $('#c2').classList.add('on'); }
+            if (acc && gyr) { window.removeEventListener('devicemotion', on); setTimeout(function () { fine('movimento', 'ok'); }, 400); }
+          };
+          window.addEventListener('devicemotion', on);
+          var g = $('#go'); g.disabled = true; g.textContent = 'Muovi il telefono…';
+        };
+        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+          DeviceMotionEvent.requestPermission().then(function (p) { if (p === 'granted') start(); else { var m = $('#se'); m.hidden = false; m.textContent = 'Permesso negato: chiudi e riapri la pagina, poi tocca “Consenti”.'; } }).catch(function () { start(); });
+        } else start();
+      };
+    } },
+    { id: 'gps', nome: IPAD ? 'Posizione e bussola' : 'GPS e bussola', run: function () {
+      card.innerHTML = '<p class="lbl">Sensori</p><h2>' + (IPAD ? 'Posizione e bussola' : 'GPS e bussola') + '</h2><p>Premi “Inizia” e consenti la posizione. Serve solo per il test: la posizione non viene salvata.' + (IPAD ? ' Sugli iPad solo Wi‑Fi la posizione arriva dalla rete Wi‑Fi, non dal GPS.' : '') + '</p><div class="grow">' + icon('gps')
+        + '<div class="chk" id="g1"><i>✓</i><span id="g1t">Posizione GPS</span></div><div class="chk" id="g2"><i>✓</i><span id="g2t">Bussola</span></div><div id="ge" hidden class="err"></div></div>'
+        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">Non trova la posizione</button><button class="btn ghost" data-r="na">Salta questo test</button>';
+      var gps = false, bus = false, on = function () {}, wid = null, fatto = false;
+      cleanup = function () { window.removeEventListener('deviceorientation', on); if (wid != null) navigator.geolocation.clearWatch(wid); };
+      function check() { if (gps && bus && !fatto) { fatto = true; setTimeout(function () { fine('gps', 'ok'); }, 500); } }
+      $('#go').onclick = function () {
+        var g = $('#go'); g.disabled = true; g.textContent = 'Cerco la posizione…';
+        wid = navigator.geolocation.watchPosition(function (p) {
+          gps = true; $('#g1').classList.add('on'); $('#g1t').textContent = 'Posizione GPS (precisione ' + Math.round(p.coords.accuracy) + ' m)'; check();
+        }, function (e) { var m = $('#ge'); m.hidden = false; m.textContent = e.code === 1 ? 'Permesso negato per la posizione.' : 'Posizione non trovata: prova vicino a una finestra.'; }, { enableHighAccuracy: true, timeout: 20000 });
+        on = function (e) { var h = e.webkitCompassHeading; if (h != null && !isNaN(h)) { bus = true; $('#g2').classList.add('on'); $('#g2t').textContent = 'Bussola (' + Math.round(h) + '°)'; check(); } };
+        var att = function () { window.addEventListener('deviceorientation', on); };
+        if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(att).catch(att); else att();
+      };
+    } },
+    { id: 'carica', nome: 'Ricarica', run: function () {
+      var v = [{ k: 'cavo', nome: 'Ricarica via cavo', aiuto: 'Scollega e ricollega il cavo (anche quello del Mac): ' + (IPAD ? 'compare il fulmine sulla batteria in alto a destra?' : 'senti il suono e compare il fulmine sulla batteria?') }];
+      if (serve(CAP.wireless)) v.push({ k: 'wireless', nome: 'Ricarica wireless', aiuto: 'Scollega il cavo e appoggia il telefono su un caricatore wireless Qi: parte la ricarica entro qualche secondo?' });
+      if (serve(CAP.magsafe)) v.push({ k: 'magsafe', nome: 'MagSafe', aiuto: 'Avvicina un caricatore MagSafe: si aggancia con i magneti e compare il cerchio animato?' });
+      righe('carica', 'Ricarica', 'Alimentazione', (v.length > 1 ? 'Segna Sì o No per ogni tipo di ricarica. Se non hai il caricatore a portata di mano, tocca “—”.' : 'Prova la porta di ricarica con un cavo che sai funzionante.'), v, function (val) {
+        return IPAD ? { ricarica: val.cavo || '' } : { ricarica: val.cavo || '', wireless: unisci([val.wireless, val.magsafe]) };
+      });
+    } }
+  ].filter(Boolean);
+
+  function camTest(id, nome, facing) {
+    return { id: id, nome: nome, run: function () {
+      card.innerHTML = '<p class="lbl">Fotocamere</p><h2>' + nome + '</h2><p>Consenti l’uso della fotocamera e controlla che l’immagine sia nitida, senza macchie o righe.</p>'
+        + '<div class="grow"><video id="v" playsinline muted autoplay></video><div class="lens" id="lens"></div><div id="ce" hidden class="err"></div></div>'
+        + '<p style="text-align:center;margin:0" id="cq">L’immagine è nitida e a fuoco?</p>' + domanda();
+      var stream = null;
+      cleanup = function () { stopStream(stream); };
+      function usa(s) { stopStream(stream); stream = s; var v = $('#v'); if (v) { v.srcObject = s; v.play().catch(function () {}); } }
+      function errore(e) { var m = $('#ce'); if (!m) return; m.hidden = false; $('#v').hidden = true; m.textContent = e && e.name === 'NotAllowedError' ? 'Permesso negato: tocca “Consenti” quando Safari lo chiede.' : 'La fotocamera non si avvia: possibile guasto.'; }
+      // un pulsante per ogni obiettivo vero (grandangolo, ultra grandangolo, teleobiettivo), escluse le combinate
+      function obiettivi() {
+        if (!navigator.mediaDevices.enumerateDevices) return;
+        navigator.mediaDevices.enumerateDevices().then(function (ds) {
+          var re = facing === 'user' ? /front|anterior|frontal/i : /back|rear|posterior|retro/i;
+          var l = ds.filter(function (d) { return d.kind === 'videoinput' && re.test(d.label) && !/dual|triple|doppia|tripla|duale/i.test(d.label); });
+          var box = $('#lens'); if (!box || l.length < 2) return;
+          var curId = stream && stream.getVideoTracks()[0].getSettings ? stream.getVideoTracks()[0].getSettings().deviceId : '';
+          box.innerHTML = l.map(function (d) {
+            var n = /ultra/i.test(d.label) ? 'Ultra grandangolo' : /tele/i.test(d.label) ? 'Teleobiettivo' : 'Grandangolo';
+            return '<button type="button" data-d="' + esc(d.deviceId) + '" aria-pressed="' + (d.deviceId === curId) + '">' + n + '</button>';
+          }).join('');
+          $('#cq').textContent = 'Prova ogni obiettivo: le immagini sono tutte nitide e a fuoco?';
+          box.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            box.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+            stopStream(stream); stream = null;
+            navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: b.getAttribute('data-d') } }, audio: false }).then(usa).catch(errore);
+          });
+        }).catch(function () {});
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facing } }, audio: false })
+        .catch(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }); })
+        .then(function (s) { usa(s); obiettivi(); })
+        .catch(errore);
+    } };
+  }
+
+  /* tre note in un file audio */
+  function wav(ch) {
+    var sr = 22050, note = [523.25, 659.25, 783.99], dur = 0.42, n = Math.floor(sr * dur * note.length);
+    var b = new DataView(new ArrayBuffer(44 + n * 4));
+    function s(o, t) { for (var i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); }
+    s(0, 'RIFF'); b.setUint32(4, 36 + n * 4, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 2, true);
+    b.setUint32(24, sr, true); b.setUint32(28, sr * 4, true); b.setUint16(32, 4, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 4, true);
+    var gl = ch === 'r' ? 0 : 1, gr = ch === 'l' ? 0 : 1;
+    for (var i = 0; i < n; i++) {
+      var k = Math.floor(i / (sr * dur)), t = (i % (sr * dur)) / sr, env = Math.min(1, t * 40) * Math.min(1, (dur - t) * 12);
+      var x = Math.sin(2 * Math.PI * note[k] * i / sr) * 0.85 * env * 32767;
+      b.setInt16(44 + i * 4, x * gl, true); b.setInt16(46 + i * 4, x * gr, true);
+    }
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+
+  /* ---------- schermate ---------- */
+  function inizio() {
+    cur = -1; prog();
+    card.innerHTML = '<p class="lbl">BottegaTech · Diagnosi</p><h1>' + (IPAD ? 'Test dell’iPad' : 'Test del telefono') + '</h1>'
+      + (MODELLO ? '<span class="mod">' + esc(MODELLO) + '</span>' : '')
+      + '<p>' + TESTS.length + ' prove guidate: schermo' + (IPAD ? ', Apple Pencil' : '') + ', audio, fotocamere' + (CAP.flash !== false ? ' e flash' : '') + ', tasti e sblocco, sensori, posizione e ricarica. Servono circa 5 minuti.</p>'
+      + '<p>Safari chiederà il permesso per microfono, fotocamera, movimento e posizione: tocca sempre <b>Consenti</b>. Nulla viene registrato o salvato, solo l’esito OK o KO.</p>'
+      + (SID ? '<div class="sent">I risultati arrivano da soli nella diagnosi sul Mac.</div>' : '<div class="sent off">Apri questa pagina dal QR code della diagnosi sul Mac per inviare i risultati.</div>')
+      + '<div class="btns"><button class="btn dark" id="go">Inizia i test</button></div>';
+    $('#go').onclick = function () { vai(0); };
+  }
+  function vai(i) {
+    cur = i; prog();
+    window.scrollTo(0, 0);
+    if (i >= TESTS.length) return riepilogo();
+    TESTS[i].run();
+  }
+  function riepilogo() {
+    var ko = TESTS.filter(function (t) { return esiti[t.id] === 'ko'; });
+    card.innerHTML = '<p class="lbl">Fatto</p><h1>' + (ko.length ? ko.length + (ko.length === 1 ? ' problema' : ' problemi') : 'Tutto ok') + '</h1>'
+      + '<ul class="sum">' + TESTS.map(function (t) { var v = esiti[t.id] || 'na'; return '<li>' + esc(t.nome) + '<span class="stamp s-' + v + '">' + { ok: 'OK', ko: 'KO', na: 'Saltato' }[v] + '</span></li>'; }).join('') + '</ul>'
+      + (SID ? '<div class="sent" id="st">Risultati inviati alla diagnosi sul Mac.</div>' : '')
+      + '<div class="btns"><button class="btn" id="again">Rifai i test</button></div>';
+    $('#again').onclick = function () { esiti = {}; invia(); vai(0); };
+    setTimeout(function () { var st = $('#st'); if (st && lastSendOk === false) { st.className = 'sent off'; st.textContent = 'Invio non riuscito: controlla la connessione. I risultati restano qui sopra.'; } }, 1500);
+  }
+  inizio();
+})();
+</script>
+</body>
+</html>

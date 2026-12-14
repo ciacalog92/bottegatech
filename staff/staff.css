@@ -1,0 +1,33 @@
+/* BottegaTech — barra di navigazione comune a tutte le sezioni */
+:root{--st-bg:#f5f5f7;--st-text:#1d1d1f;--st-sub:#6e6e73;--st-faint:#86868b;--st-blue:#0071e3;--st-h:56px;--st-tab:64px}
+.st-top{position:sticky;top:0;z-index:9000;background:rgba(251,251,253,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,0px)}
+.st-in{max-width:1280px;margin:0 auto;height:var(--st-h);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:18px}
+.st-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--st-text);flex-shrink:0}
+.st-brand img{width:30px;height:30px;border-radius:8px;display:block}
+.st-brand b{font-size:17px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.st-nav{display:flex;gap:4px;margin-right:auto}
+.st-nav a{display:flex;align-items:center;gap:7px;text-decoration:none;color:var(--st-text);font-size:14px;font-weight:500;padding:8px 13px;border-radius:980px;white-space:nowrap}
+.st-nav a:hover{background:rgba(0,0,0,.05)}
+.st-nav a.on{background:var(--st-text);color:#fff}
+.st-nav svg,.st-tabs svg{width:18px;height:18px;flex-shrink:0}
+.st-me{position:relative;flex-shrink:0}
+.st-me>button{display:flex;align-items:center;gap:8px;border:0;background:#fff;border-radius:980px;padding:6px 12px 6px 6px;font:inherit;font-size:13px;font-weight:500;color:var(--st-text);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.st-av{width:26px;height:26px;border-radius:50%;background:var(--st-blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.st-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:230px;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.16);padding:8px;display:none;z-index:9100}
+.st-menu.open{display:block}
+.st-menu .st-who{padding:8px 10px 10px;border-bottom:1px solid #f0f0f2;margin-bottom:6px;font-size:12px;color:var(--st-faint);word-break:break-all}
+.st-menu .st-who b{display:block;color:var(--st-text);font-size:14px;margin-bottom:2px}
+.st-menu a,.st-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:10px;font:inherit;font-size:14px;color:var(--st-text);text-decoration:none;cursor:pointer}
+.st-menu a:hover,.st-menu button:hover{background:#f5f5f7}
+.st-menu .st-out{color:#e30000}
+.st-tabs{display:none}
+@media (max-width:900px){
+  .st-nav{display:none}
+  .st-in{justify-content:space-between}
+  .st-tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9000;background:rgba(251,251,253,.92);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid rgba(0,0,0,.08);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
+  .st-tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--st-faint);font-size:10.5px;font-weight:500;padding:4px 2px}
+  .st-tabs a svg{width:24px;height:24px}
+  .st-tabs a.on{color:var(--st-blue)}
+  body.st-has-tabs{padding-bottom:calc(var(--st-tab) + env(safe-area-inset-bottom,0px))}
+  .st-me>button .st-lbl{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

@@ -1,0 +1,44 @@
+IGROUP DIAGNOSI - per Mac
+=========================
+
+Legge un iPhone o un iPad collegato con il cavo e prepara la diagnosi:
+modello, numero di serie, IMEI, versione di iOS, salute e cicli della batteria,
+temperatura, ricarica dal cavo, memoria, attivazione e "Trova il mio".
+I dati restano su questo Mac: la pagina si apre su http://127.0.0.1:47812
+
+PRIMA VOLTA
+1. Apri la cartella "BottegaTech Diagnosi".
+2. Doppio clic su "Avvia BottegaTech Diagnosi". Il Mac dice che non puo verificare il file:
+   premi "Fine" (NON "Sposta nel cestino").
+   Poi Impostazioni di Sistema > Privacy e sicurezza > in fondo "Apri comunque",
+   inserisci la password del Mac e conferma "Apri". Serve solo la prima volta.
+   L'avviso compare perche il programma non e firmato con un account sviluppatore Apple.
+3. Se il Mac chiede di installare gli "Strumenti da riga di comando", premi Installa,
+   aspetta la fine e riapri "Avvia BottegaTech Diagnosi".
+4. La prima volta scarica i componenti necessari (1-2 minuti, serve internet).
+
+OGNI GIORNO
+1. Doppio clic su "Avvia BottegaTech Diagnosi": si apre il browser con la pagina della diagnosi.
+2. Collega il dispositivo con il cavo, sbloccalo e tocca "Autorizza", poi il codice.
+3. La diagnosi parte da sola. Segna i test manuali e premi "Stampa o PDF".
+4. Per chiudere il programma chiudi la finestra del Terminale.
+
+USARLO DALL'IPAD
+1. Mac e iPad sulla stessa rete Wi-Fi del negozio.
+2. Nella pagina sul Mac tocca "Usa dall'iPad" e inquadra il QR con l'iPad.
+3. Sull'iPad: Condividi > Aggiungi alla schermata Home, cosi la ritrovi sempre.
+4. Colleghi gli iPhone al Mac (il Mac puo restare chiuso in un angolo, ma acceso)
+   e la diagnosi compare sull'iPad. Rileggi, test manuali e PDF funzionano uguale.
+- La prima volta il Mac puo chiedere se Python puo accettare connessioni in
+  entrata: rispondi "Consenti".
+- Il link contiene una chiave segreta: senza, nessuno sulla rete vede i dati.
+  Per spegnere l'accesso dall'iPad avvia con:  --solo-questo-mac
+
+PROVA SENZA DISPOSITIVO
+Dal Terminale, nella cartella:  ./"Avvia BottegaTech Diagnosi.command" --demo
+
+NOTE
+- La salute della batteria e calcolata dai dati del dispositivo e puo differire di
+  1-2 punti da quella mostrata in Impostazioni > Batteria.
+- Schermo, fotocamere, audio, tasti e sensori si provano dal dispositivo con il QR
+  nei "Test manuali"; il resto si segna a mano.

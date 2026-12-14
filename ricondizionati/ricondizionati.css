@@ -1,0 +1,17 @@
+/* Ricondizionati dentro BottegaTech: la barra comune sostituisce l'intestazione del listino */
+.header{display:none!important}
+.side-ricambi{display:none!important}
+.main{padding-top:24px!important}
+.cart-sticky{top:76px!important}
+@media (max-width:900px){
+  .mobile-cart-bar{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+  .main{padding-bottom:170px!important}
+}
+
+/* animazioni */
+@keyframes stUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes stSpin{0%{transform:perspective(700px) rotateY(0)}45%{transform:perspective(700px) rotateY(-180deg) scale(.96)}100%{transform:perspective(700px) rotateY(-360deg)}}
+.ac-stage.spin{animation:stSpin .8s cubic-bezier(.45,.05,.25,1)}
+@keyframes stPop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+.ac-swatch.pop{animation:stPop .35s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.ac-card,.ac-stage.spin,.ac-swatch.pop{animation:none!important}}

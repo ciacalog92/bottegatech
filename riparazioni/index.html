@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#E6ECEF">
+<title>Riparazioni — BottegaTech</title>
+<link rel="icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../logo192.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="../staff/staff.css?v=7a70781c">
+<link rel="stylesheet" href="./riparazioni.css?v=6ebf30e7">
+<script>window.IGAuthOptions = { noBar: true, appName: 'BottegaTech' };</script>
+<script defer src="../static/js/auth.js?v=085fc5d9"></script>
+<script defer src="../staff/staff.js?v=71004613"></script>
+<script defer src="./modelli.js?v=c30dc7c4"></script>
+<script defer src="./riparazioni.js?v=365db526"></script>
+</head>
+<body data-staff="riparazioni" data-base="../">
+  <main class="wrap">
+    <div class="head">
+      <div>
+        <h1>Riparazioni</h1>
+        <p class="lead">La scheda del dispositivo lasciato dal cliente: si stampa o si salva in PDF per la firma, e lo stato della lavorazione resta sempre aggiornato.</p>
+      </div>
+      <button type="button" class="btn primary" id="new">＋ Crea riparazione</button>
+    </div>
+
+    <div class="grid">
+      <section class="card list" aria-label="Elenco schede">
+        <div class="seg" id="filters" role="tablist">
+          <button type="button" data-f="aperte" class="on">Aperte <span id="n-aperte"></span></button>
+          <button type="button" data-f="pronte">Pronte <span id="n-pronte"></span></button>
+          <button type="button" data-f="chiuse">Chiuse</button>
+          <button type="button" data-f="tutte">Tutte</button>
+        </div>
+        <div class="tools">
+          <input class="inp" id="q" type="search" placeholder="Cerca cliente, modello, IMEI o numero" autocomplete="off">
+          <select class="inp" id="f-sede" hidden aria-label="Sede"></select>
+        </div>
+        <ul class="rows" id="rows"><li class="muted pad">Carico le schede…</li></ul>
+      </section>
+
+      <section class="card detail" id="detail" aria-live="polite">
+        <div class="placeholder" id="ph">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="6" width="28" height="36" rx="4"/><path d="M17 15h14M17 22h14M17 29h8"/></svg>
+          <b>Nessuna scheda aperta</b>
+          <span>Scegli una scheda dall'elenco o creane una nuova quando il cliente lascia il dispositivo.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- foglio stampabile: visibile solo in stampa / PDF -->
+  <div id="print" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

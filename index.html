@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#E6ECEF">
+<meta name="apple-mobile-web-app-title" content="BottegaTech">
+<title>BottegaTech</title>
+<link rel="icon" href="./favicon.ico">
+<link rel="apple-touch-icon" href="./logo192.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="./staff/staff.css?v=7a70781c">
+<style>
+  /* BottegaTech · Home — il banco di lavoro: tappetino a griglia, carta, timbri.
+     Un solo momento animato: i talloncini "stampati" in "In sospeso". */
+  :root{
+    --mat:#E6ECEF;        /* tappetino antistatico */
+    --mat-line:#D3DCE1;   /* griglia del tappetino */
+    --ink:#1B2A36;        /* inchiostro */
+    --ink-2:#4E5D69;      /* inchiostro leggero */
+    --paper:#FFFFFF;
+    --blue:#1561D6;       /* azioni */
+    --tape:#FFC83D;       /* nastro: richiede attenzione */
+    --done:#1E8A57;
+    --f:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0}
+  body{
+    background-color:var(--mat);
+    background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+    background-size:28px 28px;background-position:-1px -1px;
+    color:var(--ink);font-family:var(--f);font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased;
+  }
+  .banner{background:var(--tape);color:var(--ink);text-align:center;font:700 12px/1 var(--f);font-stretch:75%;letter-spacing:.02em;padding:9px 12px}
+  .wrap{max-width:1180px;margin:0 auto;padding:40px max(20px,env(safe-area-inset-right,0px)) 64px max(20px,env(safe-area-inset-left,0px))}
+
+  /* intestazione */
+  .top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:24px 40px;margin-bottom:36px}
+  .hello{font-size:17px;font-weight:500;color:var(--ink-2);margin:0 0 10px}
+  .top h1{margin:0}
+  /* orologio digitale: cifre a larghezza fissa, due punti che battono i secondi */
+  .clock{text-align:right;padding-bottom:4px}
+  .time{display:flex;align-items:flex-start;justify-content:flex-end;font-weight:800;font-stretch:112%;font-size:clamp(64px,9.5vw,128px);line-height:.85;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .sep{margin:0 .02em;transform:translateY(-.04em);transition:opacity .25s}
+  .sep.off{opacity:.15}
+  .sec{font-size:.3em;font-stretch:90%;font-weight:700;letter-spacing:0;color:var(--blue);margin:.12em 0 0 .18em;min-width:1.25em;text-align:left}
+  .date{font-size:16px;color:var(--ink-2);font-stretch:90%;margin:10px 0 0}
+  h1{
+    margin:0;font-weight:800;font-stretch:125%;font-size:clamp(38px,7.2vw,86px);line-height:.95;letter-spacing:-.025em;
+    text-transform:uppercase;max-width:14ch;text-wrap:balance;
+  }
+
+  /* tre lavori: pannelli di carta sul tappetino */
+  .jobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  @media (max-width:1100px){.jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .job{
+    position:relative;display:flex;flex-direction:column;min-height:236px;padding:22px 22px 20px;border-radius:14px;
+    background:var(--paper);color:var(--ink);text-decoration:none;border:2px solid transparent;
+    transition:border-color .2s,transform .2s;
+  }
+  .job:hover{border-color:var(--ink);transform:translateY(-2px)}
+  .job:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(21,97,214,.25)}
+  .job h2{margin:0 0 8px;padding-right:44px;font-weight:800;font-stretch:118%;font-size:27px;line-height:1.02;letter-spacing:-.015em;max-width:calc(11ch + 44px)}
+  .job p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink-2);max-width:34ch}
+  .job .fig{margin-top:auto;padding-top:22px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .job .n{font-weight:800;font-stretch:118%;font-size:44px;line-height:.9;font-variant-numeric:tabular-nums}
+  .job .l{font-size:14px;color:var(--ink-2)}
+  .job .go{position:absolute;top:20px;right:20px;width:34px;height:34px;border-radius:50%;background:var(--mat);display:grid;place-items:center;transition:background .2s,color .2s}
+  .job .go svg{width:16px;height:16px}
+  .job:hover .go{background:var(--ink);color:#fff}
+  .job .flag{display:inline-block;background:var(--tape);color:var(--ink);font:700 12.5px/1 var(--f);font-stretch:80%;padding:5px 8px;border-radius:4px}
+
+  /* in sospeso: talloncini */
+  .sus{margin-top:48px}
+  .sus-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .sus-h h3{margin:0;font-weight:800;font-stretch:118%;font-size:26px;letter-spacing:-.01em}
+  .sus-h a{color:var(--blue);font-weight:600;font-size:15px;text-decoration:none}
+  .sus-h a:hover{text-decoration:underline}
+  .tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px 16px;list-style:none;margin:0;padding:0}
+  .ticket{
+    --tilt:0deg;position:relative;background:var(--paper);padding:20px 18px 18px;transform:rotate(var(--tilt));
+    /* bordo superiore strappato */
+    -webkit-mask:radial-gradient(circle at 6px 0,transparent 4px,#000 4.5px) top left/12px 100% repeat-x;
+            mask:radial-gradient(circle at 6px 0,transparent 4px,#000 4.5px) top left/12px 100% repeat-x;
+    filter:drop-shadow(0 1px 0 rgba(27,42,54,.10)) drop-shadow(0 6px 10px rgba(27,42,54,.08));
+  }
+  .tickets li:nth-child(3n+1) .ticket{--tilt:-.7deg}
+  .tickets li:nth-child(3n+2) .ticket{--tilt:.5deg}
+  .tickets li:nth-child(3n) .ticket{--tilt:-.2deg}
+  .ticket a{color:inherit;text-decoration:none;display:block}
+  .t-top{display:flex;justify-content:space-between;font-stretch:72%;font-weight:600;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums;border-bottom:1.5px dashed var(--mat-line);padding-bottom:10px;margin-bottom:12px}
+  .t-part{font-weight:800;font-stretch:110%;font-size:20px;line-height:1.1;margin:0 0 4px}
+  .t-dev{font-size:14px;color:var(--ink-2);margin:0 0 14px}
+  .t-who{font-size:15px;font-weight:600;margin:0}
+  .stamp{
+    position:absolute;right:14px;bottom:14px;transform:rotate(-8deg);
+    font:800 13px/1 var(--f);font-stretch:70%;letter-spacing:.06em;text-transform:uppercase;
+    padding:6px 8px;border:2px solid currentColor;border-radius:5px;opacity:.9;
+  }
+  .stamp.avvisa{color:var(--done)}
+  .stamp.ordina{color:#B7791F}
+  .empty{background:var(--paper);border-radius:14px;padding:26px 22px;color:var(--ink-2);font-size:15px;max-width:520px}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+  .admin{margin-top:28px;font-size:15px}
+  .admin a{color:var(--blue);font-weight:600;text-decoration:none}
+
+  /* l'unico momento animato: i talloncini escono come da una stampante */
+  @keyframes print{from{transform:translateY(-26px) rotate(0);opacity:0;clip-path:inset(0 0 100% 0)}to{transform:rotate(var(--tilt));opacity:1;clip-path:inset(0 0 0 0)}}
+  .ticket.in{animation:print .55s cubic-bezier(.2,.8,.2,1) both}
+
+  @media (max-width:900px){.jobs{grid-template-columns:1fr}.job{min-height:0}.job h2{max-width:none}}
+  @media (hover:none){.job:hover{border-color:transparent;transform:none}.job:hover .go{background:var(--mat);color:inherit}}
+  @media (max-width:760px){
+    .top{grid-template-columns:1fr;gap:18px;margin-bottom:26px}
+    .clock{order:-1;text-align:left;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:12px}
+    .time{justify-content:flex-start;font-size:clamp(64px,22vw,104px)}
+    .date{margin:0;text-align:right}
+  }
+  @media (max-width:600px){.wrap{padding-top:28px}.job{padding:20px 18px 18px}.job .n{font-size:38px}.tickets{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.sep{transition:none}.ticket.in{animation:none}.job{transition:none}}
+</style>
+<script>window.IGAuthOptions = { noBar: true, appName: 'BottegaTech' };</script>
+<script defer src="./static/js/auth.js?v=085fc5d9"></script>
+<script defer src="./staff/staff.js?v=71004613"></script>
+<script defer src="./home.js?v=608b00f7"></script>
+</head>
+<body data-staff="home" data-base="./">
+    <main class="wrap">
+    <div class="top">
+      <div class="intro">
+        <p class="hello" id="hello">Buongiorno</p>
+        <h1>Che lavoro c'è oggi?</h1>
+      </div>
+      <div class="clock" role="timer" aria-live="off" aria-label="Ora attuale">
+        <div class="time"><span id="c-h">--</span><span class="sep" aria-hidden="true">:</span><span id="c-m">--</span><span class="sec" id="c-s">--</span></div>
+        <p class="date" id="date"></p>
+      </div>
+    </div>
+
+    <section class="jobs" aria-label="Lavori">
+      <a class="job" href="./cassa/">
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <h2>Cassa</h2>
+        <p>Vendita al banco: prodotti e servizi, contanti o carta, resto e ricevuta per il cliente.</p>
+        <div class="fig"><span class="n" id="s-cas">–</span><span class="l" id="s-cas-l">incassato oggi</span></div>
+      </a>
+      <a class="job" href="./riparazioni/?nuova=1">
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <h2>Crea riparazione</h2>
+        <p>Il cliente lascia il dispositivo: scheda da firmare in PDF e stato della lavorazione.</p>
+        <div class="fig"><span class="n" id="s-rip">–</span><span class="l" id="s-rip-l">in lavorazione</span><span class="flag" id="s-rip-f" hidden></span></div>
+      </a>
+      <a class="job" href="./ricondizionati/">
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <h2>Vendi un ricondizionato</h2>
+        <p>Scegli iPhone, colore e memoria dal listino e invia l'ordine.</p>
+        <div class="fig"><span class="n" id="s-ord">–</span><span class="l" id="s-ord-l">ordini questo mese</span></div>
+      </a>
+      <a class="job" href="./impegni/">
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <h2>Impegni clienti</h2>
+        <p>Il pezzo da ordinare per una riparazione, l'acconto e l'avviso al cliente quando arriva.</p>
+        <div class="fig"><span class="n" id="s-imp">–</span><span class="l" id="s-imp-l">aperti</span><span class="flag" id="s-imp-f" hidden></span></div>
+      </a>
+    </section>
+
+    <section class="sus" aria-labelledby="sus-t">
+      <div class="sus-h"><h3 id="sus-t">In sospeso</h3><a href="./impegni/">Tutti gli impegni</a></div>
+      <ul class="tickets" id="todo"><li class="empty">Carico gli impegni…</li></ul>
+    </section>
+    <p class="admin" id="admin" hidden><a href="./controllo/">Apri il pannello di controllo</a></p>
+  </main>
+<script>
+/* orologio della Home: indipendente dagli altri script */
+(function(){function due(n){return(n<10?'0':'')+n}
+function tick(){var d=new Date(),h=document.getElementById('c-h');if(!h)return;
+h.textContent=due(d.getHours());document.getElementById('c-m').textContent=due(d.getMinutes());document.getElementById('c-s').textContent=due(d.getSeconds());
+var sep=document.querySelector('.clock .sep');if(sep)sep.classList.toggle('off',d.getSeconds()%2===1);
+var dt=document.getElementById('date');if(dt&&!dt.textContent)dt.textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+setTimeout(tick,1000-d.getMilliseconds()+5)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();})();
+</script>
+</body>
+</html>

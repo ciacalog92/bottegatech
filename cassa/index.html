@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#E6ECEF">
+<title>Cassa — BottegaTech</title>
+<link rel="icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../logo192.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="../staff/staff.css?v=7a70781c">
+<link rel="stylesheet" href="./cassa.css?v=7430a6ed">
+<script>window.IGAuthOptions = { noBar: true, appName: 'BottegaTech' };</script>
+<script defer src="../static/js/auth.js?v=085fc5d9"></script>
+<script defer src="../staff/staff.js?v=71004613"></script>
+<script defer src="./cassa.js?v=f7fdd8bd"></script>
+</head>
+<body data-staff="cassa" data-base="../">
+  <main class="wrap">
+    <div class="top">
+      <div>
+        <p class="kick"><span id="sede-l">Cassa</span><select class="inp sede-sel" id="sede-sel" hidden aria-label="Sede"></select></p>
+        <h1>Cassa</h1>
+      </div>
+      <div class="seg" id="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="vendita" class="on" aria-selected="true">Vendita</button>
+        <button type="button" role="tab" data-tab="oggi" aria-selected="false">Oggi <span id="n-oggi"></span></button>
+        <button type="button" role="tab" data-tab="chiusura" aria-selected="false">Chiusura</button>
+      </div>
+    </div>
+
+    <!-- vendita -->
+    <section class="pos" id="t-vendita">
+      <div class="col">
+        <div class="paper rip" id="rip-box" hidden></div>
+        <div class="paper">
+          <p class="lbl">Aggiungi alla vendita</p>
+          <form class="add" id="add" autocomplete="off">
+            <input class="inp" id="a-d" placeholder="Descrizione, es. Cover iPhone 15" maxlength="120" aria-label="Descrizione">
+            <input class="inp money" id="a-p" inputmode="decimal" placeholder="Prezzo €" aria-label="Prezzo in euro">
+            <button type="submit" class="btn dark">Aggiungi</button>
+          </form>
+        </div>
+        <div class="paper">
+          <div class="lbl-row"><p class="lbl">Prodotti rapidi</p><button type="button" class="link" id="p-edit">Modifica</button></div>
+          <div class="quick" id="quick"><span class="muted">Carico i prodotti…</span></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="receipt" aria-label="Scontrino in corso">
+          <div class="r-head"><b>Vendita in corso</b><button type="button" class="link" id="svuota" hidden>Svuota</button></div>
+          <ul class="lines" id="lines"></ul>
+          <div class="r-sum">
+            <div class="r-row"><span>Subtotale</span><span id="sub">€ 0,00</span></div>
+            <div class="r-row disc"><label for="sconto">Sconto €</label><input class="inp money sm" id="sconto" inputmode="decimal" placeholder="0,00"></div>
+            <div class="r-tot"><span>Totale</span><b id="tot">€ 0,00</b></div>
+          </div>
+        </div>
+
+        <div class="paper pay">
+          <p class="lbl">Pagamento</p>
+          <div class="seg pay-seg" id="pay-seg">
+            <button type="button" data-p="contanti" class="on">Contanti</button>
+            <button type="button" data-p="carta">Carta / POS</button>
+            <button type="button" data-p="misto">Misto</button>
+          </div>
+          <div class="f" id="f-carta" hidden><label for="carta">Pagato con carta</label><input class="inp money" id="carta" inputmode="decimal" placeholder="0,00"><small id="carta-h"></small></div>
+          <div class="f" id="f-ric">
+            <label for="ricevuto">Contanti ricevuti <small id="dovuti"></small></label>
+            <input class="inp money big" id="ricevuto" inputmode="decimal" placeholder="Importo esatto">
+            <div class="chips" id="chips"></div>
+          </div>
+          <div class="resto" id="resto-box" hidden><span>Resto da dare</span><b id="resto">€ 0,00</b></div>
+          <div class="f"><label for="cliente">Cliente <small>(facoltativo)</small></label><input class="inp" id="cliente" maxlength="80" placeholder="Nome o telefono"></div>
+          <p class="err" id="err" hidden></p>
+          <button type="button" class="btn go" id="incassa" disabled>Incassa</button>
+          <p class="note">Ricevuta di cortesia, non fiscale: lo scontrino fiscale si emette sul registratore di cassa.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- fatto -->
+    <section class="done" id="t-fatto" hidden></section>
+
+    <!-- oggi -->
+    <section id="t-oggi" hidden>
+      <div class="figs" id="figs"></div>
+      <div class="paper">
+        <div class="lbl-row"><p class="lbl">Vendite di oggi</p><button type="button" class="link" id="ricarica">Aggiorna</button></div>
+        <ul class="sales" id="sales"><li class="muted">Carico le vendite…</li></ul>
+      </div>
+    </section>
+
+    <!-- chiusura -->
+    <section id="t-chiusura" hidden>
+      <div class="close-grid">
+        <div class="paper">
+          <p class="lbl">Chiusura di oggi</p>
+          <h2 id="c-giorno"></h2>
+          <dl class="ledger" id="c-ledger"></dl>
+          <div class="row2">
+            <div class="f"><label for="fondo">Fondo cassa iniziale</label><input class="inp money" id="fondo" inputmode="decimal" placeholder="0,00"></div>
+            <div class="f"><label for="contati">Contanti contati ora</label><input class="inp money" id="contati" inputmode="decimal" placeholder="0,00"></div>
+          </div>
+          <div class="diff" id="diff" hidden></div>
+          <div class="f"><label for="c-note">Note</label><input class="inp" id="c-note" maxlength="200" placeholder="Es. prelevati 200 € per il versamento"></div>
+          <button type="button" class="btn go" id="chiudi">Salva chiusura e stampa</button>
+        </div>
+        <div class="paper">
+          <p class="lbl">Chiusure precedenti</p>
+          <ul class="closes" id="closes"><li class="muted">Carico…</li></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- prodotti rapidi -->
+  <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+    <div class="sheet-in">
+      <div class="lbl-row"><h2 id="sheet-t">Prodotti rapidi</h2><button type="button" class="link" data-x="close">Chiudi</button></div>
+      <p class="muted">I pulsanti per aggiungere alla vendita con un tocco. Valgono per tutte le sedi.</p>
+      <ul class="plist" id="plist"></ul>
+      <div class="sheet-act"><button type="button" class="btn" id="p-add">＋ Aggiungi prodotto</button><button type="button" class="btn dark" id="p-save">Salva</button></div>
+    </div>
+  </div>
+
+  <div id="print" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
