@@ -1,3 +1,38 @@
+# Bottega Tech — .gitignore
+# Righe originali del repo (mantenute) + regole da gitignore-consigliato.txt dello starter kit.
+
+# --- Righe esistenti ---
 __pycache__/
 *.pyc
 .DS_Store
+
+# --- Dallo starter kit ---
+
+# Segreti e configurazioni locali — MAI nel repo
+.env
+.env.*
+!.env.example
+.env.local
+
+# Dipendenze e build (se un domani si aggiunge tooling)
+node_modules/
+dist/
+build/
+.next/
+.vercel/
+
+# Sistema operativo ed editor
+Thumbs.db
+.vscode/
+.idea/
+
+# Log e file temporanei
+*.log
+tmp/
+*.tmp
+
+# Dati locali / export con dati clienti — mai versionati
+export/
+backup/
+*.csv
+!templates/*.csv
