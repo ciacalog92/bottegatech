@@ -74,8 +74,8 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>window.IGAuthOptions = { requireAdmin: true, noBar: true };</script>
-<script defer src="../static/js/auth.js?v=ce98e25e"></script>
-<script defer src="./controllo.js?v=b9ce7d62"></script>
+<script defer src="../static/js/auth.js?v=94566775"></script>
+<script defer src="./controllo.js?v=7024a6cf"></script>
 </head>
 <body>
   <header class="top"><div class="top-in">
@@ -85,11 +85,10 @@
     <button class="lnk" id="logout" type="button">Esci</button>
   </div></header>
   <main class="wrap">
-    <h1>Pannello. <span>Impegni e ordini di tutte le sedi.</span></h1>
+    <h1>Pannello. <span>Impegni e ordini del negozio.</span></h1>
     <p class="lead">Ricambi da ordinare, pezzi arrivati, acconti e ordini iPhone, aggiornati dal database.</p>
     <div class="msg" id="msg"></div>
     <div class="filters">
-      <select id="f-sede" aria-label="Sede"><option value="">Tutte le sedi</option></select>
       <select id="f-periodo" aria-label="Periodo">
         <option value="30">Ultimi 30 giorni</option>
         <option value="mese">Questo mese</option>
@@ -100,11 +99,6 @@
       <span class="updated" id="updated"></span>
     </div>
     <section class="kpis" id="kpis"></section>
-    <section class="card">
-      <h2>Per sede</h2>
-      <p class="hint">Tocca una riga per vedere solo quella sede. Gli impegni aperti non dipendono dal periodo.</p>
-      <div class="scroll"><table id="t-sedi"></table></div>
-    </section>
     <section class="card" id="c-utenti">
       <h2>Utenti <span class="pend" id="u-pend"></span></h2>
       <p class="hint">Chi entra con Google per la prima volta resta in attesa finché non gli assegni un ruolo. «Nessun accesso» blocca l'account.</p>

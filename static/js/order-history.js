@@ -46,7 +46,7 @@
       customer_cognome: c.cognome || '',
       customer_cellulare: c.cellulare || '',
       customer_email: c.email || '',
-      sede: c.sede || '',
+      sede: c.sede || (window.IGAuth ? window.IGAuth.sede() : ''),
       total: (o.total != null ? o.total : 0),
       data: o
     };
@@ -460,7 +460,7 @@
   };
   function numOrd(o) { return o.numero ? 'N° ' + String(o.numero).padStart(5, '0') : ''; }
   function nomeCliente(o) { var c = o.customer || {}; return ((c.nome || '') + ' ' + (c.cognome || '')).trim(); }
-  function sedeTxt(o) { var s = (o.customer || {}).sede; return s ? 'BottegaTech ' + s : 'BottegaTech'; }
+  function sedeTxt() { return 'BottegaTech'; }
   function base() { return (document.body && document.body.getAttribute('data-base')) || '../'; }
   function linkTracking(o) {
     if (o.tracking_url) return o.tracking_url;
@@ -613,7 +613,7 @@
       + singlesHtml + bundleHtml
       + '<div class="oh-sum"><span>Totale</span><span>' + euro(o.total) + '</span></div>'
       + notesHtml
-      + '<div class="oh-sec"><div class="oh-sec-title">Cliente' + (c.sede ? ' · ' + escapeHtml(c.sede) : '') + '</div>'
+      + '<div class="oh-sec"><div class="oh-sec-title">Cliente</div>'
       + '<div class="oh-who"><strong>' + escapeHtml(((c.nome || '') + ' ' + (c.cognome || '')).trim() || 'Cliente') + '</strong>' + phoneLink + mailLink + '</div></div>'
       + renderFlusso(o)
       + '<div class="oh-card-actions"><button class="oh-btn oh-danger" data-act="delete" data-id="' + escapeHtml(o.id) + '">Elimina ordine</button></div>'
@@ -621,11 +621,7 @@
   }
 
   function visibleOrders() {
-    var all = loadOrders();
-    var A = window.IGAuth;
-    if (!A || A.isAdmin() || !A.sede()) return all;
-    var sede = A.sede();
-    return all.filter(function (o) { return ((o.customer || {}).sede || '') === sede; });
+    return loadOrders();
   }
 
   var query = '';
@@ -663,7 +659,7 @@
 
     // intestazione: per chi e lo storico e i numeri del mese
     var kick = document.getElementById('oh-kicker');
-    if (kick) kick.textContent = admin ? 'Tutte le sedi' : (A && A.sede() ? 'Sede di ' + A.sede() : 'Ordini inviati');
+    if (kick) kick.textContent = 'Ordini inviati';
     var now = new Date(), mese = all.filter(function (o) { var d = orderTime(o); return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
     var totMese = mese.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
     var nomeMese = now.toLocaleDateString('it-IT', { month: 'long' });
@@ -703,7 +699,7 @@
           var nuovo = items.some(function (it) { return it.isNew; });
           return '<div class="oh-ticket oh-card" data-id="' + escapeHtml(o.id) + '">'
             + '<div class="oh-t-head oh-card-head" data-act="toggle" role="button" tabindex="0" aria-expanded="false">'
-            + '<div class="oh-t-top"><span>' + escapeHtml(ora(orderTime(o)) || o.date || '') + (admin && c.sede ? ' · ' + escapeHtml(c.sede) : '') + '</span><span>' + itemsCount + (itemsCount === 1 ? ' articolo' : ' articoli') + '</span></div>'
+            + '<div class="oh-t-top"><span>' + escapeHtml(ora(orderTime(o)) || o.date || '') + '</span><span>' + itemsCount + (itemsCount === 1 ? ' articolo' : ' articoli') + '</span></div>'
             + '<div><p class="oh-t-name">' + escapeHtml(name) + (nuovo ? '<span class="oh-stamp">Nuovo</span>' : '') + chipStato(o) + '</p>'
             + '<p class="oh-t-items">' + escapeHtml(linea + extra) + '</p></div>'
             + '<div class="oh-t-total">' + euro(o.total) + '<small>Dettagli<span class="oh-chev"></span></small></div>'
@@ -817,7 +813,7 @@
   }
 
   function buildXlsx(orders) {
-    var headers = ['Data', 'Nome', 'Cognome', 'Cellulare', 'Email', 'Sede',
+    var headers = ['Data', 'Nome', 'Cognome', 'Cellulare', 'Email',
       'Dispositivi', 'Accessori singoli', 'Bundle', 'Note', 'Totale (€)'];
     var rows = [headers.map(function (h) { return { t: 's', v: h }; })];
 
@@ -838,7 +834,6 @@
         { t: 's', v: c.cognome || '' },
         { t: 's', v: c.cellulare || '' },
         { t: 's', v: c.email || '' },
-        { t: 's', v: c.sede || '' },
         { t: 's', v: dispositivi },
         { t: 's', v: singoli },
         { t: 's', v: bundle },
@@ -1020,9 +1015,8 @@
     renderOrders();
     syncNow();   // migra eventuali ordini locali e carica quelli gia sul cloud
 
-    // accesso / uscita / cambio sede
+    // accesso / uscita
     window.addEventListener('igauth:login', function () { syncNow(); });
-    window.addEventListener('igauth:sede', function () { renderOrders(); });
     window.addEventListener('igauth:logout', function () {
       // tieni solo gli ordini non ancora inviati al DB; gli altri si riscaricano al prossimo accesso
       saveOrders(loadOrders().filter(function (o) { return !isUuid(o.id); }));

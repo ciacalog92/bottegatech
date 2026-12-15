@@ -33,7 +33,7 @@
   ];
 
   var M = window.IGModelli || { MODELLI: { iPhone: [], iPad: [], Mac: [] }, CODICI: {}, NOTE: {} };
-  var ui = { list: [], filtro: 'aperte', q: '', sede: '', selId: null, cur: null, mode: 'view' };
+  var ui = { list: [], filtro: 'aperte', q: '', selId: null, cur: null, mode: 'view' };
 
   /* ---------- utilita ---------- */
   function $(id) { return document.getElementById(id); }
@@ -64,14 +64,8 @@
   /* ---------- elenco ---------- */
   function carica(selId) {
     if (!pronto()) return;
-    var a = A(), f = a.isAdmin() ? '' : '&sede=eq.' + encodeURIComponent(a.sede());
-    $('f-sede').hidden = !a.isAdmin();
-    api('?select=' + LIST_COLS + '&order=created_at.desc&limit=500' + f, { method: 'GET' }).then(function (rows) {
+    api('?select=' + LIST_COLS + '&order=created_at.desc&limit=500', { method: 'GET' }).then(function (rows) {
       ui.list = rows || [];
-      if (a.isAdmin()) {
-        var sedi = {}; ui.list.forEach(function (x) { sedi[x.sede] = 1; });
-        $('f-sede').innerHTML = '<option value="">Tutte le sedi</option>' + Object.keys(sedi).sort().map(function (s) { return '<option' + (s === ui.sede ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
-      }
       disegnaLista();
       if (selId) apri(selId);
       else if (/[?&]nuova=1/.test(location.search)) { history.replaceState(null, '', location.pathname); ui.editId = null; ui.cur = null; modulo(); }
@@ -84,7 +78,6 @@
   function filtrate() {
     var q = ui.q.toLowerCase().trim();
     return ui.list.filter(function (x) {
-      if (ui.sede && x.sede !== ui.sede) return false;
       if (ui.filtro === 'aperte' && CHIUSI[x.stato]) return false;
       if (ui.filtro === 'pronte' && x.stato !== 'pronta') return false;
       if (ui.filtro === 'chiuse' && !CHIUSI[x.stato]) return false;
@@ -94,13 +87,13 @@
   }
 
   function disegnaLista() {
-    var base = ui.list.filter(function (x) { return !ui.sede || x.sede === ui.sede; });
+    var base = ui.list;
     var ap = base.filter(function (x) { return !CHIUSI[x.stato]; }).length, pr = base.filter(function (x) { return x.stato === 'pronta'; }).length;
     $('n-aperte').textContent = ap ? ap : ''; $('n-pronte').textContent = pr ? pr : '';
-    var rows = filtrate(), admin = A() && A().isAdmin();
+    var rows = filtrate();
     $('rows').innerHTML = rows.length ? rows.map(function (x) {
       return '<li><button type="button" class="row' + (x.id === ui.selId ? ' on' : '') + '" data-id="' + esc(x.id) + '">'
-        + '<span class="r-n">' + num(x.numero) + (admin ? ' · ' + esc(x.sede) : '') + '</span><span class="r-d">' + esc(breve(x.created_at)) + '</span>'
+        + '<span class="r-n">' + num(x.numero) + '</span><span class="r-d">' + esc(breve(x.created_at)) + '</span>'
         + '<span class="r-who">' + esc(cliente(x)) + '</span>' + pill(x.stato)
         + '<span class="r-dev">' + esc(disp(x)) + '</span>'
         + '</button></li>';
@@ -136,7 +129,7 @@
     var kv = function (k, v, wide) { return v ? '<div' + (wide ? ' class="wide"' : '') + '><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>' : ''; };
     $('detail').innerHTML = '<div class="view">'
       + '<button type="button" class="btn back" data-a="chiudi">‹ Schede</button>'
-      + '<div class="d-top"><div><p class="d-n">' + num(x.numero) + ' · ' + esc(x.sede) + ' · ' + esc(data(x.created_at)) + '</p><h2>' + esc(cliente(x)) + '</h2><p class="d-dev">' + esc(disp(x)) + '</p></div>' + pill(x.stato) + '</div>'
+      + '<div class="d-top"><div><p class="d-n">' + num(x.numero) + ' · ' + esc(data(x.created_at)) + '</p><h2>' + esc(cliente(x)) + '</h2><p class="d-dev">' + esc(disp(x)) + '</p></div>' + pill(x.stato) + '</div>'
       + '<div class="actions">'
       + '<button type="button" class="btn primary" data-a="stampa">' + IC.print + 'Stampa o salva PDF</button>'
       + (x.cliente_cell ? '<button type="button" class="btn wa" data-a="wa">' + IC.wa + 'Scrivi al cliente</button>' : '')
@@ -191,8 +184,8 @@
   function whatsapp() {
     var x = ui.cur, nome = x.cliente_nome || x.cliente_cognome || '';
     var testo;
-    if (x.stato === 'pronta') testo = 'Buongiorno ' + nome + ', il suo ' + (x.modello || 'dispositivo') + ' è pronto per il ritiro presso BottegaTech ' + x.sede + ' (scheda ' + num(x.numero) + ').' + (dovuto(x) ? ' Importo da saldare: ' + euro(dovuto(x)) + '.' : '') + ' Grazie!';
-    else testo = 'Buongiorno ' + nome + ', la contattiamo da BottegaTech ' + x.sede + ' per la riparazione del suo ' + (x.modello || 'dispositivo') + ' (scheda ' + num(x.numero) + '). Stato attuale: ' + (NOME_STATO[x.stato] || x.stato).toLowerCase() + '.';
+    if (x.stato === 'pronta') testo = 'Buongiorno ' + nome + ', il suo ' + (x.modello || 'dispositivo') + ' è pronto per il ritiro presso BottegaTech (scheda ' + num(x.numero) + ').' + (dovuto(x) ? ' Importo da saldare: ' + euro(dovuto(x)) + '.' : '') + ' Grazie!';
+    else testo = 'Buongiorno ' + nome + ', la contattiamo da BottegaTech per la riparazione del suo ' + (x.modello || 'dispositivo') + ' (scheda ' + num(x.numero) + '). Stato attuale: ' + (NOME_STATO[x.stato] || x.stato).toLowerCase() + '.';
     window.open('https://wa.me/' + cell(x.cliente_cell) + '?text=' + encodeURIComponent(testo), '_blank');
   }
 
@@ -218,7 +211,6 @@
     if (nuovo) { ui.selId = null; disegnaLista(); }
     document.body.classList.add('open-detail');
     var f = function (id, lbl, val, attrs, wide) { return '<div class="f' + (wide ? ' wide' : '') + '"><label for="' + id + '">' + lbl + '</label><input class="inp" id="' + id + '" value="' + esc(val) + '" ' + (attrs || '') + '></div>'; };
-    var sedeSel = a.isAdmin() ? '<div class="f"><label for="x-sede">Sede</label><select class="inp" id="x-sede" style="width:100%">' + (a.sedi || []).map(function (s) { return '<option' + (s === (x.sede || '') ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div>' : '';
     $('detail').innerHTML = '<form class="form" id="frm" novalidate>'
       + '<button type="button" class="btn back" data-a="annulla">‹ Annulla</button>'
       + '<h2>' + (nuovo ? 'Nuova scheda di riparazione' : 'Modifica ' + num(x.numero)) + '</h2>'
@@ -229,7 +221,6 @@
       + '<div class="f" id="f-cognome"><label for="x-cognome">Cognome</label><input class="inp" id="x-cognome" value="' + esc(x.cliente_cognome) + '" autocomplete="off" autocapitalize="words" required></div>'
       + f('x-cell', 'Cellulare', x.cliente_cell, 'type="tel" inputmode="tel" autocomplete="off" placeholder="333 1234567"')
       + f('x-email', 'Email <i>(facoltativa)</i>', x.cliente_email, 'type="email" inputmode="email" autocomplete="off"')
-      + sedeSel
       + '</div></fieldset>'
 
       + '<fieldset class="fs"><legend>Dispositivo</legend><div class="fg">'
@@ -312,13 +303,12 @@
       difetto: val('x-difetto'), preventivo: numero(val('x-preventivo')), acconto: numero(val('x-acconto')),
       consegna_prevista: val('x-consegna') || null, note: val('x-note'), updated_at: new Date().toISOString()
     };
-    if (a.isAdmin()) row.sede = val('x-sede');
     var btns = document.querySelectorAll('.f-actions button'); Array.prototype.forEach.call(btns, function (b) { b.disabled = true; });
     var p;
     if (x) {
       p = api('?id=eq.' + encodeURIComponent(x.id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) }).then(function () { return x.id; });
     } else {
-      if (!a.isAdmin()) row.sede = a.sede();
+      row.sede = a.sede();
       if (ui.pad && !ui.pad.vuoto()) row.firma = ui.pad.png();
       row.stato = 'accettata';
       row.storia = [{ stato: 'accettata', ts: new Date().toISOString(), da: a.email() }];
@@ -397,7 +387,7 @@
     var base = document.body.getAttribute('data-base') || '../';
     var riga = function (k, v) { return '<tr><td>' + k + '</td><td>' + esc(v || '—') + '</td></tr>'; };
     $('print').innerHTML = ''
-      + '<div class="p-head"><div class="p-brand"><img src="' + base + 'logo192.png" alt=""><div><b>BottegaTech</b><span>Sede di ' + esc(x.sede) + '</span></div></div>'
+      + '<div class="p-head"><div class="p-brand"><img src="' + base + 'logo192.png" alt=""><div><b>BottegaTech</b></div></div>'
       + '<div class="p-title"><h1>Scheda di riparazione</h1><div class="p-num">' + num(x.numero) + '</div><div>Accettata il ' + esc(data(x.created_at)) + (x.consegna_prevista ? ' · consegna prevista ' + esc(data(x.consegna_prevista)) : '') + '</div></div></div>'
       + '<div class="p-grid">'
       + '<div class="p-box"><h2>Cliente</h2><table>' + riga('Nome e cognome', cliente(x)) + riga('Cellulare', x.cliente_cell) + riga('Email', x.cliente_email) + '</table></div>'
@@ -413,7 +403,7 @@
       + '<div class="p-ritiro"><p><b>Ritiro del dispositivo.</b> Dichiaro di aver ritirato il dispositivo sopra descritto, di averne verificato il funzionamento e di aver saldato l\'importo dovuto.</p>'
       + '<div class="p-sign"><div><div class="p-line"></div><small>Data del ritiro</small></div><div><div class="p-line"></div><small>Firma del cliente</small></div></div></div>'
       + '<div class="p-cut"><span>Ricevuta per il cliente · da conservare per il ritiro</span></div>'
-      + '<div class="p-stub"><div><div class="p-num">' + num(x.numero) + '</div>BottegaTech · Sede di ' + esc(x.sede) + '</div>'
+      + '<div class="p-stub"><div><div class="p-num">' + num(x.numero) + '</div>BottegaTech</div>'
       + '<div><b>' + esc(cliente(x)) + '</b><br>' + esc([x.modello || x.tipo, x.seriale].filter(Boolean).join(' · ')) + '</div>'
       + '<div style="text-align:right">Accettato il ' + esc(data(x.created_at)) + '<br>Da saldare ' + euro(dovuto(x)) + '</div></div>';
     var titolo = document.title;
@@ -437,7 +427,6 @@
       disegnaLista();
     });
     $('q').addEventListener('input', function () { ui.q = this.value; disegnaLista(); });
-    $('f-sede').addEventListener('change', function () { ui.sede = this.value; disegnaLista(); });
     $('rows').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) apri(b.getAttribute('data-id')); });
     var d = $('detail');
     d.addEventListener('click', function (e) {
@@ -464,7 +453,7 @@
       if (e.target.id === 'x-cognome' || e.target.id === 'x-difetto') e.target.closest('.f').classList.remove('bad');
     });
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('open-detail') && ui.mode === 'view') chiudi(); });
-    ['igauth:login', 'igauth:sede'].forEach(function (ev) { window.addEventListener(ev, function () { ui.cur = null; ui.selId = null; $('detail').innerHTML = placeholderHtml; carica(); }); });
+    window.addEventListener('igauth:login', function () { ui.cur = null; ui.selId = null; $('detail').innerHTML = placeholderHtml; carica(); });
     carica();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

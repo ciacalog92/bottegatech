@@ -1,4 +1,4 @@
-/* Pannello di controllo: impegni ricambi e ordini iPhone di tutte le sedi (solo amministratore). */
+/* Pannello di controllo: impegni ricambi e ordini iPhone (solo amministratore). */
 (function () {
   'use strict';
 
@@ -10,7 +10,7 @@
   var LBL = {}; STATI.forEach(function (s) { LBL[s.id] = s.label; });
 
   var data = { impegni: [], ordini: [] };
-  var ui = { sede: '', periodo: 'tutto', tab: 'impegni', stato: 'aperti', qi: '', qo: '' };
+  var ui = { periodo: 'tutto', tab: 'impegni', stato: 'aperti', qi: '', qo: '' };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -40,7 +40,6 @@
     if (!d) return ui.periodo === 'tutto';
     return (!r.from || d >= r.from) && (!r.to || d <= r.to);
   }
-  function bySede(x) { return !ui.sede || x.sede === ui.sede; }
 
   /* ---------- dati ---------- */
   function ordineDate(o) {
@@ -68,13 +67,12 @@
     $('updated').textContent = 'Aggiornamento…';
     return Promise.all([
       get('impegni', '?select=*&order=created_at.desc&limit=5000'),
-      get('ordini', '?select=id,created_at,order_date,customer_nome,customer_cognome,customer_cellulare,sede,total,data&order=created_at.desc&limit=5000')
+      get('ordini', '?select=id,created_at,order_date,customer_nome,customer_cognome,customer_cellulare,total,data&order=created_at.desc&limit=5000')
     ]).then(function (res) {
       data.impegni = res[0] || [];
       data.ordini = (res[1] || []).map(function (o) { o._date = ordineDate(o); return o; });
       loadUtenti();
       msg('');
-      fillSedi();
       render();
       $('updated').textContent = 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     }).catch(function (e) {
@@ -85,27 +83,17 @@
     });
   }
 
-  function fillSedi() {
-    var sel = $('f-sede'), cur = ui.sede;
-    var set = {};
-    (window.IGAuth.sedi || []).forEach(function (s) { set[s] = 1; });
-    data.impegni.forEach(function (x) { if (x.sede) set[x.sede] = 1; });
-    data.ordini.forEach(function (o) { if (o.sede) set[o.sede] = 1; });
-    sel.innerHTML = '<option value="">Tutte le sedi</option>' + Object.keys(set).sort(function (a, b) { return a.localeCompare(b, 'it'); })
-      .map(function (s) { return '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
-  }
-
   /* ---------- render ---------- */
-  function render() { renderKpi(); renderSedi(); renderImpegni(); renderOrdini(); }
+  function render() { renderKpi(); renderImpegni(); renderOrdini(); }
 
   function renderKpi() {
-    var imp = data.impegni.filter(bySede);
+    var imp = data.impegni;
     var aperti = imp.filter(isOpen);
     var daOrd = aperti.filter(function (x) { return x.stato === 'da_ordinare'; });
     var arrivati = aperti.filter(function (x) { return x.stato === 'arrivato'; });
     var acconti = aperti.reduce(function (a, x) { return a + (Number(x.acconto) || 0); }, 0);
     var saldo = aperti.reduce(function (a, x) { return a + Math.max(0, (Number(x.totale) || 0) - (Number(x.acconto) || 0)); }, 0);
-    var ord = data.ordini.filter(bySede).filter(function (o) { return inRange(o._date); });
+    var ord = data.ordini.filter(function (o) { return inRange(o._date); });
     var tot = ord.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
     var pezzi = ord.reduce(function (a, o) { return a + nPezzi(o); }, 0);
     var k = [
@@ -120,45 +108,29 @@
     }).join('');
   }
 
-  function renderSedi() {
-    var rows = {};
-    function r(s) { return rows[s] || (rows[s] = { sede: s, aperti: 0, da_ordinare: 0, ordinato: 0, arrivato: 0, avvisato: 0, acconti: 0, ord: 0, tot: 0 }); }
-    data.impegni.forEach(function (x) {
-      if (!isOpen(x)) return;
-      var o = r(x.sede || '—'); o.aperti++; o[x.stato] = (o[x.stato] || 0) + 1; o.acconti += Number(x.acconto) || 0;
-    });
-    data.ordini.forEach(function (o) { if (!inRange(o._date)) return; var s = r(o.sede || '—'); s.ord++; s.tot += Number(o.total) || 0; });
-    var list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return b.aperti - a.aperti || b.ord - a.ord || a.sede.localeCompare(b.sede, 'it'); });
-    if (!list.length) { $('t-sedi').innerHTML = '<tr><td class="empty">Nessun dato ancora.</td></tr>'; return; }
-    $('t-sedi').innerHTML = '<thead><tr><th>Sede</th><th class="num">Aperti</th><th class="num">Da ordinare</th><th class="num">Ordinati</th><th class="num">Arrivati</th><th class="num">Avvisati</th><th class="num">Acconti</th><th class="num">Ordini iPhone</th><th class="num">Totale iPhone</th></tr></thead><tbody>'
-      + list.map(function (s) {
-        return '<tr class="click' + (ui.sede === s.sede ? ' sel' : '') + '" data-sede="' + esc(s.sede) + '"><td class="cell-main">' + esc(s.sede) + '</td><td class="num">' + s.aperti + '</td><td class="num">' + (s.da_ordinare || '<span class="muted">0</span>') + '</td><td class="num">' + (s.ordinato || '<span class="muted">0</span>') + '</td><td class="num">' + (s.arrivato || '<span class="muted">0</span>') + '</td><td class="num">' + (s.avvisato || '<span class="muted">0</span>') + '</td><td class="num">' + euro(s.acconti) + '</td><td class="num">' + s.ord + '</td><td class="num">' + euro(s.tot) + '</td></tr>';
-      }).join('') + '</tbody>';
-  }
-
   function impegniFiltrati() {
     var q = ui.qi.toLowerCase();
-    return data.impegni.filter(bySede).filter(function (x) {
+    return data.impegni.filter(function (x) {
       var okS = ui.stato === 'tutti' || (ui.stato === 'aperti' ? isOpen(x) : x.stato === ui.stato);
       var okP = ui.stato === 'aperti' || inRange(x.data);
-      var hay = [pezziTesto(x, ' '), x.modello, x.codice, x.tipo, x.cliente_nome, x.cliente_cognome, x.cliente_cell, x.note, x.sede].join(' ').toLowerCase();
+      var hay = [pezziTesto(x, ' '), x.modello, x.codice, x.tipo, x.cliente_nome, x.cliente_cognome, x.cliente_cell, x.note].join(' ').toLowerCase();
       return okS && okP && (!q || hay.indexOf(q) >= 0);
     });
   }
 
   function renderImpegni() {
-    var base = data.impegni.filter(bySede);
+    var base = data.impegni;
     var cnt = { aperti: base.filter(isOpen).length, tutti: base.length };
     STATI.forEach(function (s) { cnt[s.id] = base.filter(function (x) { return x.stato === s.id; }).length; });
     var chips = [['aperti', 'Aperti']].concat(STATI.map(function (s) { return [s.id, s.label]; })).concat([['tutti', 'Tutti']]);
     $('imp-stati').innerHTML = chips.map(function (c) { return '<button type="button" class="chip' + (ui.stato === c[0] ? ' on' : '') + '" data-stato="' + c[0] + '">' + c[1] + '<i>' + (cnt[c[0]] || 0) + '</i></button>'; }).join('');
     var list = impegniFiltrati();
     if (!list.length) { $('t-imp').innerHTML = '<tr><td class="empty">Nessun impegno con questi filtri.</td></tr>'; return; }
-    $('t-imp').innerHTML = '<thead><tr><th>Data</th><th>Sede</th><th>Dispositivo</th><th>Ricambio</th><th>Cliente</th><th class="num">Acconto</th><th class="num">Saldo</th><th>Stato</th><th class="num">Giorni</th></tr></thead><tbody>'
+    $('t-imp').innerHTML = '<thead><tr><th>Data</th><th>Dispositivo</th><th>Ricambio</th><th>Cliente</th><th class="num">Acconto</th><th class="num">Saldo</th><th>Stato</th><th class="num">Giorni</th></tr></thead><tbody>'
       + list.map(function (x) {
         var saldo = Number(x.totale) ? Math.max(0, x.totale - (x.acconto || 0)) : null;
         var sel = '<select class="stato s-' + esc(x.stato) + '" data-id="' + esc(x.id) + '" aria-label="Stato">' + STATI.map(function (s) { return '<option value="' + s.id + '"' + (s.id === x.stato ? ' selected' : '') + '>' + s.label + '</option>'; }).join('') + '</select>';
-        return '<tr><td>' + fmtDate(x.data) + '</td><td>' + esc(x.sede) + '</td>'
+        return '<tr><td>' + fmtDate(x.data) + '</td>'
           + '<td><div class="cell-main">' + esc(x.modello || x.codice || x.tipo) + '</div><div class="cell-sub">' + esc([x.modello ? x.codice : ''].filter(Boolean).join(' · ') || x.tipo) + '</div></td>'
           + '<td>' + pezziOf(x).map(function (p) { return '<div class="cell-main">' + esc(p.pezzo) + (p.qualita || p.colore ? ' <span class="cell-sub" style="display:inline">' + esc([p.qualita, p.colore].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>'; }).join('') + (x.note ? '<div class="cell-sub">' + esc(x.note) + '</div>' : '') + '</td>'
           + '<td><div class="cell-main">' + esc((x.cliente_nome || '') + ' ' + (x.cliente_cognome || '')) + '</div><div class="cell-sub">' + esc(x.cliente_cell) + '</div></td>'
@@ -170,8 +142,8 @@
 
   function ordiniFiltrati() {
     var q = ui.qo.toLowerCase();
-    return data.ordini.filter(bySede).filter(function (o) {
-      var hay = [o.customer_nome, o.customer_cognome, o.customer_cellulare, o.sede, dispositivi(o)].join(' ').toLowerCase();
+    return data.ordini.filter(function (o) {
+      var hay = [o.customer_nome, o.customer_cognome, o.customer_cellulare, dispositivi(o)].join(' ').toLowerCase();
       return inRange(o._date) && (!q || hay.indexOf(q) >= 0);
     });
   }
@@ -180,11 +152,11 @@
     var list = ordiniFiltrati();
     if (!list.length) { $('t-ord').innerHTML = '<tr><td class="empty">Nessun ordine con questi filtri.</td></tr>'; return; }
     var tot = list.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
-    $('t-ord').innerHTML = '<thead><tr><th>Data</th><th>Sede</th><th>Cliente</th><th>Dispositivi</th><th class="num">Totale</th></tr></thead><tbody>'
+    $('t-ord').innerHTML = '<thead><tr><th>Data</th><th>Cliente</th><th>Dispositivi</th><th class="num">Totale</th></tr></thead><tbody>'
       + list.map(function (o) {
-        return '<tr><td>' + fmtDate(o._date) + '</td><td>' + esc(o.sede) + '</td><td><div class="cell-main">' + esc((o.customer_nome || '') + ' ' + (o.customer_cognome || '')) + '</div><div class="cell-sub">' + esc(o.customer_cellulare) + '</div></td>'
+        return '<tr><td>' + fmtDate(o._date) + '</td><td><div class="cell-main">' + esc((o.customer_nome || '') + ' ' + (o.customer_cognome || '')) + '</div><div class="cell-sub">' + esc(o.customer_cellulare) + '</div></td>'
           + '<td>' + esc(dispositivi(o) || '—') + '</td><td class="num">' + euro(o.total) + '</td></tr>';
-      }).join('') + '</tbody><tfoot><tr><td colspan="4" class="cell-main">' + list.length + ' ordini</td><td class="num cell-main">' + euro(tot) + '</td></tr></tfoot>';
+      }).join('') + '</tbody><tfoot><tr><td colspan="3" class="cell-main">' + list.length + ' ordini</td><td class="num cell-main">' + euro(tot) + '</td></tr></tfoot>';
   }
 
   /* ---------- utenti e ruoli ---------- */
@@ -221,7 +193,7 @@
     window.IGAuth.fetch(BASE + 'impegni?id=eq.' + encodeURIComponent(id), {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ stato: st, storia: storia, updated_at: new Date().toISOString() })
-    }).then(function (r) { if (!r.ok) throw new Error(); renderKpi(); renderSedi(); })
+    }).then(function (r) { if (!r.ok) throw new Error(); renderKpi(); })
       .catch(function () { x.stato = prev; msg('Stato non salvato: controlla la connessione e riprova.'); renderImpegni(); });
   }
 
@@ -271,27 +243,22 @@
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
-  function suffix() { return (ui.sede ? '-' + ui.sede.toLowerCase().replace(/\s+/g, '-') : '') + '-' + todayISO() + '.xlsx'; }
+  function suffix() { return '-' + todayISO() + '.xlsx'; }
   function exportImpegni() {
-    download('impegni' + suffix(), xlsx('Impegni', ['Data', 'Sede', 'Dispositivo', 'Modello', 'Codice', 'Ricambi', 'N. ricambi', 'Nome', 'Cognome', 'Cellulare', 'Acconto (€)', 'Preventivo (€)', 'Saldo (€)', 'Stato', 'Note'],
+    download('impegni' + suffix(), xlsx('Impegni', ['Data', 'Dispositivo', 'Modello', 'Codice', 'Ricambi', 'N. ricambi', 'Nome', 'Cognome', 'Cellulare', 'Acconto (€)', 'Preventivo (€)', 'Saldo (€)', 'Stato', 'Note'],
       impegniFiltrati().map(function (x) {
         var tot = Number(x.totale) || 0, acc = Number(x.acconto) || 0;
-        return [fmtDate(x.data), x.sede || '', x.tipo || '', x.modello || '', x.codice || '', pezziTesto(x, '; '), pezziOf(x).length, x.cliente_nome || '', x.cliente_cognome || '', x.cliente_cell || '', acc, tot, tot ? Math.max(0, tot - acc) : 0, LBL[x.stato] || x.stato, x.note || ''];
+        return [fmtDate(x.data), x.tipo || '', x.modello || '', x.codice || '', pezziTesto(x, '; '), pezziOf(x).length, x.cliente_nome || '', x.cliente_cognome || '', x.cliente_cell || '', acc, tot, tot ? Math.max(0, tot - acc) : 0, LBL[x.stato] || x.stato, x.note || ''];
       })));
   }
   function exportOrdini() {
-    download('ordini-iphone' + suffix(), xlsx('Ordini iPhone', ['Data', 'Sede', 'Nome', 'Cognome', 'Cellulare', 'Dispositivi', 'Totale (€)'],
-      ordiniFiltrati().map(function (o) { return [fmtDate(o._date), o.sede || '', o.customer_nome || '', o.customer_cognome || '', o.customer_cellulare || '', dispositivi(o), Number(o.total) || 0]; })));
+    download('ordini-iphone' + suffix(), xlsx('Ordini iPhone', ['Data', 'Nome', 'Cognome', 'Cellulare', 'Dispositivi', 'Totale (€)'],
+      ordiniFiltrati().map(function (o) { return [fmtDate(o._date), o.customer_nome || '', o.customer_cognome || '', o.customer_cellulare || '', dispositivi(o), Number(o.total) || 0]; })));
   }
 
   /* ---------- eventi ---------- */
   function bind() {
-    $('f-sede').addEventListener('change', function (e) { ui.sede = e.target.value; render(); });
     $('f-periodo').addEventListener('change', function (e) { ui.periodo = e.target.value; render(); });
-    $('t-sedi').addEventListener('click', function (e) {
-      var tr = e.target.closest('tr[data-sede]'); if (!tr) return;
-      var s = tr.getAttribute('data-sede'); ui.sede = ui.sede === s ? '' : s; $('f-sede').value = ui.sede; render();
-    });
     $('imp-stati').addEventListener('click', function (e) { var b = e.target.closest('[data-stato]'); if (b) { ui.stato = b.getAttribute('data-stato'); renderImpegni(); } });
     $('imp-q').addEventListener('input', function (e) { ui.qi = e.target.value; renderImpegni(); });
     $('ord-q').addEventListener('input', function (e) { ui.qo = e.target.value; renderOrdini(); });

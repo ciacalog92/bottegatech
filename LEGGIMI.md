@@ -11,7 +11,7 @@ Sito statico (GitHub Pages) + database Supabase.
    grep -rl "BOTTEGATECH_REF\|BOTTEGATECH_ANON_KEY" . | xargs sed -i "s/BOTTEGATECH_REF/xxxx/g; s/BOTTEGATECH_ANON_KEY/eyJ.../g"
    ```
    poi ricrea il pacchetto Mac: `python3 strumenti/diagnosi-mac/crea-pacchetto.py`.
-3. In `static/js/auth.js` imposta l'elenco `SEDI` e il dominio email.
+3. In `static/js/auth.js` imposta il dominio email.
 4. Registra il primo utente dal sito, poi in Supabase rendilo amministratore (vedi il commento in fondo a `schema.sql`).
 5. GitHub: *Settings → Pages → Deploy from a branch → main / (root)*.
 

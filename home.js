@@ -18,17 +18,17 @@
   function header() {
     var h = new Date().getHours();
     var saluto = h < 5 ? 'Buonasera' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
-    var A = window.IGAuth, chi = A && A.isLogged() ? (A.isAdmin() ? '' : A.sede()) : '';
-    $('hello').textContent = saluto + (chi ? ', ' + chi : '');
+    var A = window.IGAuth;
+    $('hello').textContent = saluto;
     $('date').textContent = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
     $('admin').hidden = !(A && A.isAdmin());
   }
 
 
-  function ticket(x, arrivato, admin) {
+  function ticket(x, arrivato) {
     var cliente = ((x.cliente_nome || '') + ' ' + (x.cliente_cognome || '')).trim() || 'Cliente';
     return '<li><div class="ticket"><a href="./impegni/">'
-      + '<div class="t-top"><span>' + esc(admin ? x.sede : 'Aperto ' + quando(x.data)) + '</span><span>' + esc(dataBreve(x.data)) + '</span></div>'
+      + '<div class="t-top"><span>' + esc('Aperto ' + quando(x.data)) + '</span><span>' + esc(dataBreve(x.data)) + '</span></div>'
       + '<p class="t-part">' + esc(pezzi(x)) + '</p>'
       + '<p class="t-dev">' + esc([x.modello, x.codice].filter(Boolean).join(', ') || 'Dispositivo') + '</p>'
       + '<p class="t-who">' + esc(cliente) + '</p>'
@@ -39,13 +39,12 @@
   function dati() {
     var A = window.IGAuth;
     if (!A || !A.ready()) return;
-    var sede = A.isAdmin() ? '' : '&sede=eq.' + encodeURIComponent(A.sede());
     var m = new Date(); var inizio = new Date(m.getFullYear(), m.getMonth(), 1).toISOString(), oggi = new Date(m.getFullYear(), m.getMonth(), m.getDate()).toISOString();
     Promise.all([
-      A.fetch(BASE + 'impegni?select=id,stato,pezzo,pezzi,modello,codice,cliente_nome,cliente_cognome,data,sede&stato=neq.chiuso&order=created_at.desc' + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }),
-      A.fetch(BASE + 'ordini?select=id,total,created_at&created_at=gte.' + encodeURIComponent(inizio) + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }),
-      A.fetch(BASE + 'riparazioni?select=id,stato&stato=not.in.(consegnata,annullata,non_riparabile)' + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
-      A.fetch(BASE + 'vendite?select=totale,stato&stato=eq.pagata&created_at=gte.' + encodeURIComponent(oggi) + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      A.fetch(BASE + 'impegni?select=id,stato,pezzo,pezzi,modello,codice,cliente_nome,cliente_cognome,data&stato=neq.chiuso&order=created_at.desc', { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }),
+      A.fetch(BASE + 'ordini?select=id,total,created_at&created_at=gte.' + encodeURIComponent(inizio), { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }),
+      A.fetch(BASE + 'riparazioni?select=id,stato&stato=not.in.(consegnata,annullata,non_riparabile)', { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      A.fetch(BASE + 'vendite?select=totale,stato&stato=eq.pagata&created_at=gte.' + encodeURIComponent(oggi), { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
     ]).then(function (res) {
       var rip = res[2] || [], pronte = rip.filter(function (x) { return x.stato === 'pronta'; }).length;
       $('s-rip').textContent = rip.length - pronte;
@@ -64,7 +63,7 @@
       $('s-ord-l').textContent = (ord.length === 1 ? 'ordine' : 'ordini') + ' a ' + MESE + (ord.length ? ', ' + euro(tot) : '');
       var list = arr.map(function (x) { return [x, true]; }).concat(daOrd.map(function (x) { return [x, false]; })).slice(0, 6);
       var box = $('todo');
-      box.innerHTML = list.length ? list.map(function (t) { return ticket(t[0], t[1], A.isAdmin()); }).join('')
+      box.innerHTML = list.length ? list.map(function (t) { return ticket(t[0], t[1]); }).join('')
         : '<li class="empty"><b>Niente in sospeso</b>Nessun pezzo da ordinare e nessun cliente da avvisare.</li>';
       // stampa: un talloncino dopo l'altro
       Array.prototype.forEach.call(box.querySelectorAll('.ticket'), function (el, i) { el.style.animationDelay = (i * 90) + 'ms'; el.classList.add('in'); });
@@ -75,6 +74,6 @@
   setInterval(header, 60000);
 
   function refresh() { header(); dati(); }
-  ['igauth:login', 'igauth:sede'].forEach(function (e) { window.addEventListener(e, refresh); });
+  window.addEventListener('igauth:login', refresh);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 })();

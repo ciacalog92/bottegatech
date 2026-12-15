@@ -1,8 +1,8 @@
 /* Accesso con utente e password oppure con Google (Supabase Auth) per tutta l'app.
    Il ruolo ('negozio' | 'admin') sta in app_metadata.role e si assegna dal pannello;
    senza ruolo l'account resta in attesa di autorizzazione.
-   - Un account unico per i negozi: al primo accesso il dispositivo sceglie la sua sede.
-   - Un account amministratore: vede tutte le sedi e il pannello di controllo.
+   - Un account per il negozio e uno amministratore, che vede anche il pannello di controllo.
+   - Un solo negozio: niente scelta della sede (la colonna «sede» del database riceve sempre SEDE).
    Espone window.IGAuth. */
 (function () {
   'use strict';
@@ -11,25 +11,23 @@
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza2x3bGlqa2todnFuaWd3cWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM0MjEsImV4cCI6MjExMjc3OTQyMX0.Yphumhl4eqrZ3_P7IuN2aSu3fPAMzZ9JnnmkstOsguQ';
   var DOMINIO = 'bottegatech.it';          // "negozi" -> negozi@bottegatech.it
   var KEY_SESSION = 'bt_auth_v1';
-  var KEY_SEDE = 'bt_sede_v1';
 
-  // Sedi del negozio: aggiungi qui i nomi se ne apri altre, es. ['Centro', 'Stazione']
-  var SEDI = ['Negozio'];
+  // Un solo negozio: è il valore salvato nella colonna «sede» di vendite, riparazioni, impegni e chiusure.
+  var SEDE = 'Negozio';
 
   var opts = window.IGAuthOptions || {};   // { requireAdmin: true } nel pannello
 
   /* ---------- sessione ---------- */
   function getSession() { try { return JSON.parse(localStorage.getItem(KEY_SESSION)); } catch (e) { return null; } }
   function setSession(s) { try { if (s) localStorage.setItem(KEY_SESSION, JSON.stringify(s)); else localStorage.removeItem(KEY_SESSION); } catch (e) {} }
-  function getSede() { try { return localStorage.getItem(KEY_SEDE) || ''; } catch (e) { return ''; } }
-  function setSede(s) { try { localStorage.setItem(KEY_SEDE, s); } catch (e) {} }
+  function getSede() { return SEDE; }
 
   function email() { var s = getSession(); return s && s.user ? (s.user.email || '').toLowerCase() : ''; }
   function role() { var s = getSession(); return s && s.user ? (s.user.role || '') : ''; }
   function isAdmin() { return role() === 'admin'; }
   function authorized() { var r = role(); return r === 'admin' || r === 'negozio'; }
   function isLogged() { var s = getSession(); return !!(s && s.access_token); }
-  function ready() { return isLogged() && authorized() && (isAdmin() || !!getSede()); }
+  function ready() { return isLogged() && authorized(); }
 
   function userInfo(u) {
     u = u || {};
@@ -169,9 +167,6 @@
       + '.ig-google:hover{background:#f5f5f7}#ig-g[hidden]{display:none}'
       + '.ig-mail{display:block;text-align:center;font-weight:600;margin:-8px 0 18px;word-break:break-all}'
       + '.ig-err{min-height:18px;font-size:13px;color:#e30000;text-align:center;margin-top:12px}'
-      + '.ig-sedi{display:grid;grid-template-columns:1fr 1fr;gap:8px}'
-      + '.ig-sede{border:1px solid #d2d2d7;background:#fff;border-radius:12px;padding:12px 8px;font:inherit;font-size:14px;cursor:pointer;color:#1d1d1f}'
-      + '.ig-sede:hover{border-color:#0071e3;color:#0071e3}'
       + '.ig-link{display:block;margin:16px auto 0;border:0;background:none;color:#0071e3;font:inherit;font-size:14px;cursor:pointer}'
       + '#ig-bar{max-width:1280px;margin:0 auto;padding:18px 24px 28px;font:13px -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;color:#86868b;display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;align-items:center}'
       + '#ig-bar b{color:#1d1d1f;font-weight:600}'
@@ -191,13 +186,6 @@
 
   function render(msg) {
     var logo = logoSrc() ? '<img class="ig-logo" src="' + esc(logoSrc()) + '" alt="">' : '';
-    if (mode === 'sede') {
-      root.innerHTML = '<div class="ig-box">' + logo
-        + '<h1>Quale sede?</h1><p class="ig-sub">Scegli il negozio di questo dispositivo. Vedrai gli impegni e gli ordini di questa sede.</p>'
-        + '<div class="ig-sedi">' + SEDI.map(function (s) { return '<button type="button" class="ig-sede" data-sede="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>'
-        + '<button type="button" class="ig-link" data-act="logout">Esci</button></div>';
-      return;
-    }
     if (mode === 'pending') {
       root.innerHTML = '<div class="ig-box">' + logo
         + '<h1>In attesa di autorizzazione</h1><p class="ig-sub">Sei entrato con</p><span class="ig-mail">' + esc(email() || 'questo account') + '</span>'
@@ -209,14 +197,14 @@
     }
     if (mode === 'need-admin') {
       root.innerHTML = '<div class="ig-box">' + logo
-        + '<h1>Serve l\'accesso amministratore</h1><p class="ig-sub">Sei entrato con l\'account dei negozi. Il pannello di controllo è riservato all\'amministratore.</p>'
+        + '<h1>Serve l\'accesso amministratore</h1><p class="ig-sub">Sei entrato con l\'account del negozio. Il pannello di controllo è riservato all\'amministratore.</p>'
         + '<button type="button" class="ig-btn" data-act="logout">Accedi come amministratore</button>'
         + '<a class="ig-link" style="text-align:center;text-decoration:none" href="../">Torna al listino</a></div>';
       return;
     }
     root.innerHTML = '<form class="ig-box" id="ig-form" autocomplete="on">' + logo
       + '<h1>' + (opts.requireAdmin ? 'Pannello di controllo' : (opts.appName || 'Accedi')) + '</h1>'
-      + '<p class="ig-sub">' + (opts.requireAdmin ? 'Accesso riservato all\'amministratore.' : (opts.appName ? 'Il gestionale dei negozi. Accedi con utente e password oppure con Google.' : 'Entra con utente e password del negozio oppure con Google.')) + '</p>'
+      + '<p class="ig-sub">' + (opts.requireAdmin ? 'Accesso riservato all\'amministratore.' : (opts.appName ? 'Il gestionale del negozio. Accedi con utente e password oppure con Google.' : 'Entra con utente e password del negozio oppure con Google.')) + '</p>'
       + '<div class="ig-f"><label for="ig-user">Utente</label><input id="ig-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>'
       + '<div class="ig-f"><label for="ig-pass">Password</label><input id="ig-pass" name="password" type="password" autocomplete="current-password" required></div>'
       + '<button class="ig-btn" type="submit" id="ig-go">Accedi</button>'
@@ -226,14 +214,12 @@
   }
 
   function showLogin(msg) { mode = 'login'; build(); render(msg); root.classList.add('open'); var u = document.getElementById('ig-user'); if (u) setTimeout(function () { u.focus(); }, 50); }
-  function showSede() { mode = 'sede'; build(); render(); root.classList.add('open'); }
   function hide() { if (root) root.classList.remove('open'); }
 
   function showPending(msg) { mode = 'pending'; build(); render(msg); root.classList.add('open'); }
   function afterLogin(first) {
     if (!authorized()) { showPending(); return; }
     if (opts.requireAdmin && !isAdmin()) { mode = 'need-admin'; build(); render(); root.classList.add('open'); return; }
-    if (!isAdmin() && !getSede()) { showSede(); return; }
     hide();
     renderBar();
     if (first) window.dispatchEvent(new CustomEvent('igauth:login', { detail: { email: email(), sede: getSede(), admin: isAdmin() } }));
@@ -290,18 +276,10 @@
         }).catch(function () { showPending('Controlla la connessione e riprova.'); });
         return;
       }
-      var sd = b.getAttribute('data-sede');
-      if (sd) {
-        var had = !!getSede();
-        setSede(sd);
-        hide();
-        renderBar();
-        window.dispatchEvent(new CustomEvent(had ? 'igauth:sede' : 'igauth:login', { detail: { email: email(), sede: sd, admin: isAdmin() } }));
-      }
     });
   }
 
-  /* riga in fondo alla pagina: chi è collegato, cambio sede, esci */
+  /* riga in fondo alla pagina: chi è collegato, esci */
   function renderBar() {
     if (opts.noBar) return;
     var bar = document.getElementById('ig-bar');
@@ -309,11 +287,10 @@
     if (!bar) { bar = document.createElement('div'); bar.id = 'ig-bar'; document.body.appendChild(bar); }
     bar.innerHTML = isAdmin()
       ? '<span>Collegato come <b>amministratore</b></span><a href="./controllo/">Pannello di controllo</a><button type="button" data-ig="logout">Esci</button>'
-      : '<span>Sede <b>' + esc(getSede()) + '</b></span><button type="button" data-ig="sede">Cambia sede</button><button type="button" data-ig="logout">Esci</button>';
+      : '<span>Collegato come <b>negozio</b></span><button type="button" data-ig="logout">Esci</button>';
     bar.onclick = function (e) {
       var a = e.target.getAttribute('data-ig');
       if (a === 'logout') logout();
-      if (a === 'sede') showSede();
     };
   }
 
@@ -327,8 +304,6 @@
     ready: ready,
     email: email,
     sede: getSede,
-    sedi: SEDI.slice(),
-    chooseSede: function () { showSede(); },
     logout: logout
   };
 

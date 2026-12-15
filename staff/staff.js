@@ -48,11 +48,10 @@
     var A = window.IGAuth;
     var lbl = document.getElementById('st-lbl'), av = document.getElementById('st-av'), menu = document.getElementById('st-menu');
     if (!A || !A.isLogged()) { lbl.textContent = 'Accesso'; av.textContent = '·'; menu.innerHTML = ''; return; }
-    var who = A.isAdmin() ? 'Amministratore' : (A.sede() || 'Sede da scegliere');
+    var who = A.isAdmin() ? 'Amministratore' : 'Negozio';
     lbl.textContent = who;
     av.textContent = (who[0] || '·').toUpperCase();
     menu.innerHTML = '<div class="st-who"><b>' + esc(who) + '</b>' + esc(A.email()) + '</div>'
-      + (A.isAdmin() ? '' : '<button type="button" data-st="sede">Cambia sede</button>')
       + (A.isAdmin() ? '<a href="' + base + 'controllo/">Pannello di controllo</a>' : '')
       + '<button type="button" class="st-out" data-st="logout">Esci</button>';
   }
@@ -62,9 +61,8 @@
   menu.addEventListener('click', function (e) {
     var a = e.target.getAttribute('data-st');
     if (a === 'logout' && window.IGAuth) window.IGAuth.logout();
-    if (a === 'sede' && window.IGAuth && window.IGAuth.chooseSede) window.IGAuth.chooseSede();
   });
-  ['igauth:login', 'igauth:logout', 'igauth:sede'].forEach(function (ev) { window.addEventListener(ev, refresh); });
+  ['igauth:login', 'igauth:logout'].forEach(function (ev) { window.addEventListener(ev, refresh); });
   document.addEventListener('DOMContentLoaded', refresh);
   setTimeout(refresh, 0);
   window.StaffNavRefresh = refresh;

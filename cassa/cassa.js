@@ -43,8 +43,7 @@
       return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
     });
   }
-  function sede() { var a = A(); return a.isAdmin() ? ($('sede-sel').value || '') : (a.sede() || ''); }
-  function filtroSede() { var s = sede(); return s ? '&sede=eq.' + encodeURIComponent(s) : ''; }
+  function sede() { return A().sede(); }
 
   /* ---------- conti ---------- */
   function subtotale() { return ui.righe.reduce(function (a, r) { return a + r.p * r.q; }, 0); }
@@ -112,11 +111,10 @@
   /* ---------- incasso ---------- */
   function incassa() {
     if (!pronto()) return toast('Prima accedi');
-    var s = sede(); if (!s) return toast(A().isAdmin() ? 'Scegli la sede in alto' : 'Scegli la sede');
     var p = parti(); if (!ui.righe.length || p.totale <= 0) return;
     ui.invio = true; pagamento(); $('incassa').textContent = 'Salvo…';
     var v = {
-      sede: s,
+      sede: sede(),
       righe: ui.righe.map(function (r) { return { d: r.d, q: r.q, p: r.p / 100 }; }),
       subtotale: subtotale() / 100, sconto: ui.sconto / 100, totale: p.totale / 100,
       pagamento: ui.pag, contanti: p.contanti / 100, carta: p.carta / 100,
@@ -175,7 +173,6 @@
         ui.rip = { id: x.id, numero: x.numero, tipo: tipo, stato: x.stato, storia: x.storia || [] }; ui.ord = null;
         ui.righe.unshift({ d: 'Riparazione ' + num(x.numero) + ' · ' + (x.modello || x.tipo || 'dispositivo') + (tipo === 'acconto' ? ' (acconto)' : ' (saldo)'), p: importo, q: 1, rip: x.id });
         if (chi) $('cliente').value = chi;
-        if (A().isAdmin() && x.sede) { $('sede-sel').value = x.sede; }
         $('rip-box').hidden = false;
         $('rip-box').innerHTML = '<p class="lbl">Incasso riparazione</p><b>' + esc(num(x.numero)) + ' · ' + esc(chi || 'Cliente') + '</b>'
           + '<span class="muted">Preventivo ' + eur(prev) + (acc ? ' · acconto ' + eur(acc) : '') + (gia ? ' · già incassato in cassa ' + eur(gia) : '') + '</span>'
@@ -207,7 +204,6 @@
       ui.rip = null;
       ui.ord = { id: x.id, numero: x.numero, email: x.customer_email || (d.customer || {}).email || '', nome: x.customer_nome || chi, storia: x.storia || [], righe: righe.map(function (r) { return { d: r.d, q: r.q, p: r.p / 100 }; }), totale: cent(x.total) / 100, sede: x.sede || '' };
       if (chi) $('cliente').value = chi;
-      if (A().isAdmin() && x.sede) { $('sede-sel').value = x.sede; }
       $('rip-box').hidden = false;
       $('rip-box').innerHTML = '<p class="lbl">Incasso ordine ricondizionati</p><b>' + esc(num(x.numero)) + ' · ' + esc(chi || 'Cliente') + '</b>'
         + '<span class="muted">Totale ordine ' + eur(cent(x.total)) + (ui.ord.email ? ' · ' + esc(ui.ord.email) : ' · nessuna email cliente') + '</span>'
@@ -226,7 +222,7 @@
       + 'grazie per il tuo acquisto da BottegaTech! Abbiamo ricevuto il tuo ordine ' + num(ord.numero) + '.\n\n'
       + righe + '\n\nTotale: ' + eur(cent(v.totale)) + ' — pagato il ' + new Date().toLocaleDateString('it-IT') + ' (ricevuta ' + num(v.numero) + ').\n\n'
       + 'Ti scriveremo appena l’ordine viene spedito, con il numero di tracking per seguirlo, e quando sarà pronto per il ritiro'
-      + (ord.sede ? ' presso BottegaTech ' + ord.sede : ' in negozio') + '.\n\nA presto,\nBottegaTech';
+      + ' in negozio.\n\nA presto,\nBottegaTech';
     return 'mailto:' + ord.email + '?subject=' + encodeURIComponent('Conferma ordine ' + num(ord.numero) + ' — BottegaTech') + '&body=' + encodeURIComponent(corpo);
   }
   function aggiornaRiparazione(rip, stato, nota) {
@@ -284,7 +280,7 @@
   /* ---------- oggi ---------- */
   function caricaOggi() {
     if (!pronto()) return;
-    return api('vendite?select=*&created_at=gte.' + encodeURIComponent(inizioOggi()) + filtroSede() + '&order=created_at.desc', { method: 'GET' }).then(function (r) {
+    return api('vendite?select=*&created_at=gte.' + encodeURIComponent(inizioOggi()) + '&order=created_at.desc', { method: 'GET' }).then(function (r) {
       ui.oggi = r || []; disegnaOggi(); disegnaChiusura();
     }).catch(function () { $('sales').innerHTML = '<li class="muted">Non riesco a leggere le vendite di oggi.</li>'; });
   }
@@ -297,7 +293,7 @@
     return c;
   }
   function disegnaOggi() {
-    var c = conti(ui.oggi), admin = A().isAdmin() && !sede();
+    var c = conti(ui.oggi);
     $('n-oggi').textContent = c.n ? c.n : '';
     $('figs').innerHTML = [[eur(c.tot), 'incassato oggi'], [eur(c.contanti), 'in contanti'], [eur(c.carta), 'con carta / POS'], [c.n, c.n === 1 ? 'vendita' : 'vendite']]
       .map(function (f) { return '<div class="fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
@@ -305,7 +301,7 @@
       var righe = (v.righe || []).map(function (r) { return (r.q > 1 ? r.q + ' × ' : '') + r.d; }).join(', ');
       var pag = v.pagamento === 'carta' ? 'Carta' : v.pagamento === 'misto' ? 'Misto' : 'Contanti';
       return '<li class="sale' + (v.stato === 'annullata' ? ' annullata' : '') + '"><span class="h">' + ora(v.created_at) + '</span>'
-        + '<span class="w">' + esc(righe) + '<small>' + esc(num(v.numero)) + ' · ' + pag + (admin ? ' · ' + esc(v.sede) : '') + (v.cliente ? ' · ' + esc(v.cliente) : '') + (v.stato === 'annullata' ? ' · annullata' : '') + '</small></span>'
+        + '<span class="w">' + esc(righe) + '<small>' + esc(num(v.numero)) + ' · ' + pag + (v.cliente ? ' · ' + esc(v.cliente) : '') + (v.stato === 'annullata' ? ' · annullata' : '') + '</small></span>'
         + '<span class="t">' + eur(cent(v.totale)) + '</span>'
         + '<span class="a"><button type="button" data-ristampa="' + esc(v.id) + '">Ricevuta</button>' + (v.stato === 'annullata' ? '' : '<button type="button" class="rm" data-annulla="' + esc(v.id) + '">Annulla</button>') + '</span></li>';
     }).join('') : '<li class="muted">Ancora nessuna vendita oggi.</li>';
@@ -321,7 +317,7 @@
   /* ---------- chiusura ---------- */
   function disegnaChiusura() {
     var c = conti(ui.oggi);
-    $('c-giorno').textContent = giorno(new Date()).replace(/^./, function (x) { return x.toUpperCase(); }) + (sede() ? ' · ' + sede() : '');
+    $('c-giorno').textContent = giorno(new Date()).replace(/^./, function (x) { return x.toUpperCase(); });
     $('c-ledger').innerHTML = [['Vendite', c.n + (c.annullate ? ' (' + c.annullate + ' annullate)' : '')], ['Incassato con carta / POS', eur(c.carta)], ['Incassato in contanti', eur(c.contanti)]]
       .map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('')
       + '<div class="tot"><dt>Totale del giorno</dt><dd>' + eur(c.tot) + '</dd></div>';
@@ -336,10 +332,9 @@
     el.innerHTML = '<span>' + (d === 0 ? 'Cassa giusta' : d > 0 ? 'In più rispetto all’atteso (' + eur(atteso) + ')' : 'Mancano rispetto all’atteso (' + eur(atteso) + ')') + '</span><b>' + (d === 0 ? '✓' : eur(Math.abs(d))) + '</b>';
   }
   function salvaChiusura() {
-    var s = sede(); if (!s) return toast('Scegli la sede in alto');
     var c = conti(ui.oggi), fondo = cent($('fondo').value), contati = $('contati').value.trim() === '' ? null : cent($('contati').value);
     var atteso = fondo + c.contanti;
-    var row = { sede: s, giorno: isoGiorno(new Date()), vendite: c.n, totale: c.tot / 100, contanti: c.contanti / 100, carta: c.carta / 100,
+    var row = { sede: sede(), giorno: isoGiorno(new Date()), vendite: c.n, totale: c.tot / 100, contanti: c.contanti / 100, carta: c.carta / 100,
       fondo: fondo / 100, contati: contati == null ? null : contati / 100, differenza: contati == null ? null : (contati - atteso) / 100,
       note: $('c-note').value.trim() || null, updated_at: new Date().toISOString() };
     save('bt_cassa_fondo_v1', $('fondo').value);
@@ -348,11 +343,10 @@
       .catch(function () { toast('Chiusura non salvata: riprova'); });
   }
   function caricaChiusure() {
-    api('chiusure?select=*&order=giorno.desc&limit=30' + filtroSede(), { method: 'GET' }).then(function (r) {
-      var admin = A().isAdmin() && !sede();
+    api('chiusure?select=*&order=giorno.desc&limit=30', { method: 'GET' }).then(function (r) {
       $('closes').innerHTML = (r && r.length) ? r.map(function (c) {
         var d = c.differenza == null ? '' : cent(c.differenza) === 0 ? ' · cassa giusta' : ' · differenza ' + (cent(c.differenza) > 0 ? '+' : '−') + eur(Math.abs(cent(c.differenza)));
-        return '<li><span>' + esc(new Date(c.giorno + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })) + (admin ? ' · ' + esc(c.sede) : '') + '</span><b>' + eur(cent(c.totale)) + '</b>'
+        return '<li><span>' + esc(new Date(c.giorno + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })) + '</span><b>' + eur(cent(c.totale)) + '</b>'
           + '<small>' + c.vendite + ' vendite · contanti ' + eur(cent(c.contanti)) + ' · carta ' + eur(cent(c.carta)) + esc(d) + '</small></li>';
       }).join('') : '<li class="muted">Nessuna chiusura salvata.</li>';
     }).catch(function () { $('closes').innerHTML = '<li class="muted">Non riesco a leggere le chiusure.</li>'; });
@@ -360,13 +354,13 @@
 
   /* ---------- stampa ---------- */
   function testata(sotto) {
-    return '<div class="c"><img src="../logo192.png" alt=""><h3>' + NOME + '</h3><div class="s">' + esc(sotto) + '</div></div>';
+    return '<div class="c"><img src="../logo192.png" alt=""><h3>' + NOME + '</h3>' + (sotto ? '<div class="s">' + esc(sotto) + '</div>' : '') + '</div>';
   }
   function ricevutaHtml(v, schermo) {
     var dt = v.created_at ? new Date(v.created_at) : new Date();
     var righe = (v.righe || []).map(function (r) { return '<tr><td>' + (r.q > 1 ? r.q + ' × ' : '') + esc(r.d) + '</td><td class="r">' + eur(Math.round(r.p * 100) * r.q) + '</td></tr>'; }).join('');
     var pag = v.pagamento === 'carta' ? [['Carta / POS', v.carta]] : v.pagamento === 'misto' ? [['Carta / POS', v.carta], ['Contanti', v.contanti]] : [['Contanti', v.contanti]];
-    var html = '<div class="rc">' + testata('Sede di ' + (v.sede || '')) + '<hr>'
+    var html = '<div class="rc">' + testata('') + '<hr>'
       + '<div class="s">Ricevuta ' + esc(num(v.numero)) + ' · ' + dt.toLocaleDateString('it-IT') + ' ' + dt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '</div>'
       + (v.cliente ? '<div class="s">Cliente: ' + esc(v.cliente) + '</div>' : '') + '<hr>'
       + '<table>' + righe
@@ -380,7 +374,7 @@
   function chiusuraHtml(c) {
     var r = [['Vendite', c.vendite], ['Carta / POS', eur(cent(c.carta))], ['Contanti', eur(cent(c.contanti))], ['Fondo cassa', eur(cent(c.fondo))]];
     if (c.contati != null) r.push(['Contanti contati', eur(cent(c.contati))], ['Differenza', (cent(c.differenza) > 0 ? '+' : cent(c.differenza) < 0 ? '−' : '') + eur(Math.abs(cent(c.differenza)))]);
-    return '<div class="rc">' + testata('Chiusura di cassa · ' + (c.sede || '')) + '<hr><div class="s">' + esc(new Date(c.giorno + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div><hr>'
+    return '<div class="rc">' + testata('Chiusura di cassa') + '<hr><div class="s">' + esc(new Date(c.giorno + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</div><hr>'
       + '<table>' + r.map(function (x) { return '<tr><td>' + x[0] + '</td><td class="r">' + x[1] + '</td></tr>'; }).join('')
       + '<tr class="tot"><td>Totale</td><td class="r">' + eur(cent(c.totale)) + '</td></tr></table>'
       + (c.note ? '<hr><div class="s">Note: ' + esc(c.note) + '</div>' : '') + '<hr><div class="nf">Firma ______________________</div></div>';
@@ -402,17 +396,9 @@
     if (tab === 'chiusura') caricaChiusure();
   }
 
-  function testataSede() {
-    var a = A(); if (!pronto()) return;
-    if (a.isAdmin()) {
-      var sel = $('sede-sel'), prima = sel.value || load('bt_cassa_sede_admin_v1', '');
-      sel.innerHTML = '<option value="">Tutte le sedi</option>' + (a.sedi || []).map(function (s) { return '<option' + (s === prima ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
-      sel.hidden = false; $('sede-l').textContent = 'Sede';
-    } else { $('sede-sel').hidden = true; $('sede-l').textContent = 'Cassa · ' + (a.sede() || 'sede da scegliere'); }
-  }
   function avvia() {
     if (!pronto()) return;
-    testataSede(); caricaProdotti(); caricaOggi();
+    caricaProdotti(); caricaOggi();
     var q = new URLSearchParams(location.search);
     var oid = q.get('ordine') || (!q.get('rip') && ui.ord && ui.ord.id);
     var rid = q.get('rip') || (ui.rip && ui.rip.id);
@@ -473,7 +459,6 @@
     $('fondo').addEventListener('input', differenza);
     $('contati').addEventListener('input', differenza);
     $('chiudi').addEventListener('click', salvaChiusura);
-    $('sede-sel').addEventListener('change', function () { save('bt_cassa_sede_admin_v1', this.value); caricaOggi(); if (ui.tab === 'chiusura') caricaChiusure(); });
     $('p-edit').addEventListener('click', function () { if (!pronto()) return toast('Prima accedi'); foglioProdotti(); });
     $('p-add').addEventListener('click', function () { leggiFoglio(); ui.foglio.lista.push({ nome: '', prezzo: '' }); disegnaFoglio(); var l = $('plist').lastElementChild; if (l) l.querySelector('input').focus(); });
     $('p-save').addEventListener('click', salvaProdotti);
@@ -484,7 +469,7 @@
     });
     $('sheet').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-x="close"]')) this.hidden = true; });
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) $('sheet').hidden = true; });
-    ['igauth:login', 'igauth:sede'].forEach(function (ev) { window.addEventListener(ev, avvia); });
+    window.addEventListener('igauth:login', avvia);
     avvia();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

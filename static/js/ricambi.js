@@ -122,7 +122,7 @@
   var REST = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/impegni';
   function isUuid(id) { return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
   function canSync() { return !!window.IGAuth && window.IGAuth.isLogged() && window.IGAuth.authorized() && typeof window.fetch === 'function'; }
-  function mySede() { var A = window.IGAuth; return A ? (A.isAdmin() ? (A.sede() || 'Amministrazione') : A.sede()) : ''; }
+  function mySede() { var A = window.IGAuth; return A ? A.sede() : ''; }
 
   function toRow(x) {
     return {
@@ -155,7 +155,7 @@
       el.className = 'rc-sync warn';
       el.textContent = pend ? pend + (pend === 1 ? ' impegno non ancora salvato' : ' impegni non ancora salvati') + ' nel database: riprovo appena c\'è connessione' : 'Database non raggiungibile: mostro l\'ultima copia';
     } else if (syncState === 'ok') {
-      el.className = 'rc-sync'; el.textContent = 'Salvati nel database' + (window.IGAuth && !window.IGAuth.isAdmin() ? ' · sede ' + window.IGAuth.sede() : '');
+      el.className = 'rc-sync'; el.textContent = 'Salvati nel database';
     } else { el.className = 'rc-sync'; el.textContent = ''; }
   }
 
@@ -163,7 +163,6 @@
   function pull(pushedIds) {
     var q = '?select=*&order=created_at.desc&limit=2000';
     var A = window.IGAuth;
-    if (!A.isAdmin() && A.sede()) q += '&sede=eq.' + encodeURIComponent(A.sede());
     return A.fetch(REST + q, { headers: {} })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)); })
       .then(function (rows) {
@@ -688,9 +687,8 @@
     root.addEventListener('change', onInput);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('open')) close(); });
     root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'rc-pezzo-altro') { e.preventDefault(); addAltro(); } });
-    // accesso: carica (e invia gli impegni creati prima del database, con la sede del dispositivo)
+    // accesso: carica (e invia gli impegni creati prima del database)
     window.addEventListener('igauth:login', function () { sync(); });
-    window.addEventListener('igauth:sede', function () { save(load().filter(function (x) { return !isUuid(x.id); })); sync(); });
     window.addEventListener('igauth:logout', function () { save(load().filter(function (x) { return !isUuid(x.id); })); setSyncState('idle'); refreshUI(); });
     window.addEventListener('online', function () { sync(); });
     if (window.IGAuth && window.IGAuth.ready()) sync();
