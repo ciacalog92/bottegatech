@@ -4,7 +4,7 @@
    - stato della lavorazione modificabile, con la storia dei passaggi */
 (function () {
   'use strict';
-  var REST = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/riparazioni';
+  var REST = 'https://ztnrcoxswsyfclandjba.supabase.co/rest/v1/riparazioni';
   var LIST_COLS = 'id,numero,created_at,updated_at,sede,cliente_nome,cliente_cognome,cliente_cell,tipo,modello,codice,seriale,stato,preventivo,acconto,consegna_prevista';
 
   var STATI = [

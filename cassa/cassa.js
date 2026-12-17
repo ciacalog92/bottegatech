@@ -7,7 +7,7 @@
    Gli importi si calcolano in centesimi per evitare errori di arrotondamento. */
 (function () {
   'use strict';
-  var REST = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/';
+  var REST = 'https://ztnrcoxswsyfclandjba.supabase.co/rest/v1/';
   var NOME = 'BottegaTech';
 
   var ui = { righe: [], sconto: 0, pag: 'contanti', tab: 'vendita', prodotti: [], oggi: [], rip: null, ord: null, invio: false };

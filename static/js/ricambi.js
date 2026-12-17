@@ -119,7 +119,7 @@
   function savePrefs(p) { try { localStorage.setItem(KEY_PREFS, JSON.stringify(p)); } catch (e) {} }
 
   /* ---------- database ---------- */
-  var REST = 'https://isklwlijkkhvqnigwqdo.supabase.co/rest/v1/impegni';
+  var REST = 'https://ztnrcoxswsyfclandjba.supabase.co/rest/v1/impegni';
   function isUuid(id) { return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
   function canSync() { return !!window.IGAuth && window.IGAuth.isLogged() && window.IGAuth.authorized() && typeof window.fetch === 'function'; }
   function mySede() { var A = window.IGAuth; return A ? A.sede() : ''; }

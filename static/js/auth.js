@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  var SB_URL = 'https://isklwlijkkhvqnigwqdo.supabase.co';
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza2x3bGlqa2todnFuaWd3cWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM0MjEsImV4cCI6MjExMjc3OTQyMX0.Yphumhl4eqrZ3_P7IuN2aSu3fPAMzZ9JnnmkstOsguQ';
+  var SB_URL = 'https://ztnrcoxswsyfclandjba.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0bnJjb3hzd3N5ZmNsYW5kamJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NTkyNzgsImV4cCI6MjExMzAzNTI3OH0.YVKmLFkic48OE-am-MNYObF61Jc50c3RbGOn-6skRSo';
   var DOMINIO = 'bottegatech.it';          // "negozi" -> negozi@bottegatech.it
   var KEY_SESSION = 'bt_auth_v1';
 
