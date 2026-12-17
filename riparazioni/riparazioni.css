@@ -195,6 +195,10 @@ textarea.inp{resize:vertical;min-height:72px;line-height:1.4}
 .p-stub{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;font-size:8.8pt}
 .p-stub b{font-size:11pt}
 .p-stub .p-num{font:700 13pt ui-monospace,Menlo,monospace}
+.p-app{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:8.6pt;line-height:1.35}
+.p-qr{width:22mm;height:22mm;flex:none}
+.p-qr svg{width:100%;height:100%;display:block}
+.p-code{font:700 11pt ui-monospace,Menlo,monospace;letter-spacing:.08em}
 
 /* ---- BottegaTech: stesso banco di lavoro della Home (tappetino, carta, inchiostro) ---- */
 :root{--bg:#E6ECEF;--card:#fff;--text:#1B2A36;--sub:#4E5D69;--faint:#6B7A86;--line:#D3DCE1;--soft:#E6ECEF;--blue:#1561D6;--red:#C4291C;--green:#1E8A57;

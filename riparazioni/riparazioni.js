@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   var REST = 'https://ztnrcoxswsyfclandjba.supabase.co/rest/v1/riparazioni';
+  /* App clienti: il cliente segue la riparazione con il codice stampato sulla ricevuta. */
+  var APP_URL = 'https://bottegatech-app.vercel.app';
   var LIST_COLS = 'id,numero,created_at,updated_at,sede,cliente_nome,cliente_cognome,cliente_cell,tipo,modello,codice,seriale,stato,preventivo,acconto,consegna_prevista';
 
   var STATI = [
@@ -50,6 +52,11 @@
   function pronto() { return A() && A().ready && A().ready(); }
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 2600); }
   function pill(stato) { return '<span class="pill s-' + esc(stato) + '">' + esc(NOME_STATO[stato] || stato) + '</span>'; }
+  function codiceApp(x) { var c = String(x.codice_app || ''); return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : ''; }
+  function qrApp(x) {
+    if (!x.codice_app || !window.qrcode) return '';
+    try { var q = window.qrcode(0, 'M'); q.addData(APP_URL + '/collega?c=' + encodeURIComponent(x.codice_app)); q.make(); return q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); } catch (e) { return ''; }
+  }
   function cell(c) { var d = String(c || '').replace(/\D/g, ''); if (d.indexOf('00') === 0) d = d.slice(2); if (d.length <= 10) d = '39' + d; return d; }
 
   function api(path, init) {
@@ -144,6 +151,7 @@
         }).join('') + '</ul>' : '')
       + '</div>'
       + '<div class="box"><h3>Importi</h3><div class="money"><div><span>Preventivo</span><b>' + euro(x.preventivo) + '</b></div><div><span>Acconto</span><b>' + euro(x.acconto) + '</b></div><div class="due"><span>Da saldare</span><b>' + euro(dovuto(x)) + '</b></div></div>' + cassaHtml(x) + '</div>'
+      + (x.codice_app ? '<div class="box"><h3>App clienti</h3><dl class="kv">' + kv('Codice da dare al cliente', codiceApp(x)) + '</dl><p class="muted" style="margin:6px 0 0">È stampato sulla ricevuta: il cliente lo inserisce nell\'app (o inquadra il QR) e segue la riparazione. Non dirlo al telefono a chi non è il cliente.</p></div>' : '')
       + '<div class="box"><h3>Lavoro</h3><dl class="kv">' + kv('Difetto dichiarato', x.difetto, true) + kv('Note interne', x.note, true) + kv('Consegna prevista', data(x.consegna_prevista)) + '</dl></div>'
       + '<div class="box"><h3>Dispositivo</h3><dl class="kv">' + kv('Modello', x.modello || x.tipo) + kv('Codice modello', x.codice) + kv('IMEI o numero di serie', x.seriale) + kv('Colore', x.colore) + kv('Codice di sblocco', x.codice_sblocco) + kv('Accessori lasciati', x.accessori) + kv('Condizioni estetiche', x.condizioni, true) + '</dl></div>'
       + '<div class="box"><h3>Cliente</h3><dl class="kv">' + kv('Nome e cognome', cliente(x)) + kv('Cellulare', x.cliente_cell) + kv('Email', x.cliente_email) + '</dl></div>'
@@ -405,7 +413,8 @@
       + '<div class="p-cut"><span>Ricevuta per il cliente · da conservare per il ritiro</span></div>'
       + '<div class="p-stub"><div><div class="p-num">' + num(x.numero) + '</div>BottegaTech</div>'
       + '<div><b>' + esc(cliente(x)) + '</b><br>' + esc([x.modello || x.tipo, x.seriale].filter(Boolean).join(' · ')) + '</div>'
-      + '<div style="text-align:right">Accettato il ' + esc(data(x.created_at)) + '<br>Da saldare ' + euro(dovuto(x)) + '</div></div>';
+      + '<div style="text-align:right">Accettato il ' + esc(data(x.created_at)) + '<br>Da saldare ' + euro(dovuto(x)) + '</div></div>'
+      + (x.codice_app ? '<div class="p-app"><div class="p-qr">' + qrApp(x) + '</div><div><b>Segui la riparazione dal telefono</b><br>Apri ' + esc(APP_URL.replace('https://', '')) + ' o inquadra il codice QR, poi inserisci il codice <b class="p-code">' + esc(codiceApp(x)) + '</b>.<br><small>Il codice è personale: non condividerlo.</small></div></div>' : '');
     var titolo = document.title;
     document.title = 'Scheda riparazione ' + String(x.numero).padStart(5, '0') + ' ' + (x.cliente_cognome || '');
     var fine = function () { document.title = titolo; window.removeEventListener('afterprint', fine); };
