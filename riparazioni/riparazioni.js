@@ -39,6 +39,8 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return 'N° ' + String(n || 0).padStart(5, '0'); }
+  /* codice per l'app clienti (8 caratteri, mostrato come ABCD-2345) */
+  function codApp(c) { c = String(c || ''); return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
   function euro(n) { return '€ ' + (Number(n) || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function data(iso) { if (!iso) return ''; var d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso); return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
   function dataOra(iso) { var d = new Date(iso); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
@@ -129,7 +131,7 @@
     var kv = function (k, v, wide) { return v ? '<div' + (wide ? ' class="wide"' : '') + '><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>' : ''; };
     $('detail').innerHTML = '<div class="view">'
       + '<button type="button" class="btn back" data-a="chiudi">‹ Schede</button>'
-      + '<div class="d-top"><div><p class="d-n">' + num(x.numero) + ' · ' + esc(data(x.created_at)) + '</p><h2>' + esc(cliente(x)) + '</h2><p class="d-dev">' + esc(disp(x)) + '</p></div>' + pill(x.stato) + '</div>'
+      + '<div class="d-top"><div><p class="d-n">' + num(x.numero) + ' · ' + esc(data(x.created_at)) + '</p><h2>' + esc(cliente(x)) + '</h2><p class="d-dev">' + esc(disp(x)) + '</p>' + (x.codice_app ? '<p class="d-n">Codice per l\'app clienti: <b>' + esc(codApp(x.codice_app)) + '</b></p>' : '') + '</div>' + pill(x.stato) + '</div>'
       + '<div class="actions">'
       + '<button type="button" class="btn primary" data-a="stampa">' + IC.print + 'Stampa o salva PDF</button>'
       + (x.cliente_cell ? '<button type="button" class="btn wa" data-a="wa">' + IC.wa + 'Scrivi al cliente</button>' : '')
@@ -404,7 +406,7 @@
       + '<div class="p-sign"><div><div class="p-line"></div><small>Data del ritiro</small></div><div><div class="p-line"></div><small>Firma del cliente</small></div></div></div>'
       + '<div class="p-cut"><span>Ricevuta per il cliente · da conservare per il ritiro</span></div>'
       + '<div class="p-stub"><div><div class="p-num">' + num(x.numero) + '</div>BottegaTech</div>'
-      + '<div><b>' + esc(cliente(x)) + '</b><br>' + esc([x.modello || x.tipo, x.seriale].filter(Boolean).join(' · ')) + '</div>'
+      + '<div><b>' + esc(cliente(x)) + '</b><br>' + esc([x.modello || x.tipo, x.seriale].filter(Boolean).join(' · ')) + (x.codice_app ? '<br>Segui la riparazione nell\'app Bottega Tech con il codice <b>' + esc(codApp(x.codice_app)) + '</b>' : '') + '</div>'
       + '<div style="text-align:right">Accettato il ' + esc(data(x.created_at)) + '<br>Da saldare ' + euro(dovuto(x)) + '</div></div>';
     var titolo = document.title;
     document.title = 'Scheda riparazione ' + String(x.numero).padStart(5, '0') + ' ' + (x.cliente_cognome || '');
